@@ -27,6 +27,7 @@ export function ValidacionIdentidad({
   const [mes, setMes] = useState("");
   const [anio, setAnio] = useState("");
   const [errorValidacion, setErrorValidacion] = useState("");
+  const [validando, setValidando] = useState(false);
   const demo = useModoDemo();
 
   const handleValidacion = async () => {
@@ -39,10 +40,13 @@ export function ValidacionIdentidad({
 
     const fecha_nacimiento = `${anio}-${mes}-${dia}`; // formato YYYY-MM-DD
 
+    setValidando(true);
     try {
       onValidacionExitosa(await validarPaciente({ cedula, fecha_nacimiento }));
     } catch (err) {
       setErrorValidacion(mensajeDeError(err, "Error al validar paciente"));
+    } finally {
+      setValidando(false);
     }
   };
   return (
@@ -154,8 +158,12 @@ export function ValidacionIdentidad({
           </Alert>
         )}
 
-        <Button onClick={handleValidacion} className="w-full">
-          Validar y Continuar
+        <Button
+          onClick={handleValidacion}
+          className="w-full"
+          disabled={validando}
+        >
+          {validando ? "Validando..." : "Validar y Continuar"}
         </Button>
       </div>
     </div>
