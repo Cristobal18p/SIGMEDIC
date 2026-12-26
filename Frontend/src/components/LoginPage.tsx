@@ -32,6 +32,7 @@ export function LoginPage({ onLogin, onPortalPaciente }: LoginPageProps) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [ingresando, setIngresando] = useState(false);
   const demo = useModoDemo();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -43,6 +44,7 @@ export function LoginPage({ onLogin, onPortalPaciente }: LoginPageProps) {
       return;
     }
 
+    setIngresando(true);
     try {
       const data = await loginUsuario(username, password);
 
@@ -53,6 +55,8 @@ export function LoginPage({ onLogin, onPortalPaciente }: LoginPageProps) {
       const message =
         err?.message || "Ocurrió un error al intentar iniciar sesión";
       setError(message);
+    } finally {
+      setIngresando(false);
     }
   };
 
@@ -134,10 +138,10 @@ export function LoginPage({ onLogin, onPortalPaciente }: LoginPageProps) {
               </div>
 
               <Button
-                type="submit"
+                type="submit" disabled={ingresando}
                 className="w-full h-11 text-base font-semibold mt-6"
               >
-                Iniciar Sesión
+                {ingresando ? "Ingresando..." : "Iniciar Sesión"}
               </Button>
             </form>
 

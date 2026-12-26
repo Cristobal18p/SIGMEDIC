@@ -7,10 +7,9 @@
     "dev": "node --watch src/index.js",
     "test": "node --test",
     "db:init": "node scripts/init-db.js",
-    "demo": "node --liftoff-only --max-old-space-size=128 --max-semi-space-size=4 src/index.js --demo",
+    "demo": "node src/index.js --demo",
     "dev:demo": "node --watch src/index.js --demo",
-    "db:init:demo": "node scripts/init-db.js --con-datos-demo",
-    "demo:preparar": "node scripts/preparar-demo.js"
+    "db:init:demo": "node scripts/init-db.js --con-datos-demo"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

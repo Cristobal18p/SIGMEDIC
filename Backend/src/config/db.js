@@ -1,9 +1,9 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 import { env } from "./env.js";
-import { crearPgliteEnMemoria } from "./pglite.js";
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const leerSql = (archivo) =>
@@ -58,7 +58,7 @@ const crearPostgres = () => {
 // La demo vive en memoria: cada arranque parte de datos limpios y con fechas
 // al día, sin conservar lo que hayan escrito los visitantes.
 const crearPglite = () =>
-  crearPgliteEnMemoria({ parsers: { [TIPO_DATE]: comoTexto } });
+  PGlite.create("memory://", { parsers: { [TIPO_DATE]: comoTexto } });
 
 const db = env.modoDemo ? await crearPglite() : crearPostgres();
 
