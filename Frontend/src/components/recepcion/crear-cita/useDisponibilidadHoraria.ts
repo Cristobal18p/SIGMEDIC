@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { DisponibilidadMedico } from "../../../types/medico";
 import { CitaDetalle } from "../../../types/cita";
+import { aFechaISO } from "../../../utils/fechas";
 
 interface UseDisponibilidadHorariaProps {
     fechaSeleccionada: Date | undefined;
@@ -54,10 +55,10 @@ export function useDisponibilidadHoraria({
     };
 
     const horaOcupada = (fecha: Date, hora: string): boolean => {
-        const fechaStr = fecha.toISOString().split("T")[0];
+        const fechaStr = aFechaISO(fecha);
         return citasExistentes.some(
             (c) =>
-                c.id_medico === medicoId &&
+                String(c.id_medico) === medicoId &&
                 c.fecha_cita === fechaStr &&
                 c.hora_cita === hora &&
                 c.estado_cita !== "cancelada"

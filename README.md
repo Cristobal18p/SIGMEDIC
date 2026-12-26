@@ -2,142 +2,80 @@
 
 <div align="center">
   <img src="https://img.shields.io/badge/Node.js-43853D?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js" />
-  <img src="https://img.shields.io/badge/Express.js-404D59?style=for-the-badge" alt="Express" />
   <img src="https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
   <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React" />
-  <img src="https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Vite-B73BFE?style=for-the-badge&logo=vite&logoColor=FFD62E" alt="Vite" />
   <img src="https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS" />
-  <img src="https://img.shields.io/badge/Radix_UI-161618?style=for-the-badge&logo=radix-ui&logoColor=white" alt="Radix UI" />
 </div>
 
 <br />
 
-## Descripción del Proyecto
+## Descripción
 
-**SIGMEDIC** es una aplicación web full-stack desarrollada para gestionar las citas y operaciones de una clínica médica. El objetivo del proyecto es digitalizar el proceso de reserva de citas y centralizar la información de los pacientes, médicos y personal administrativo en una sola plataforma.
+SIGMEDIC es un sistema web para gestionar las citas de una clínica médica, desde la solicitud del paciente hasta el registro de la consulta.
 
-## Funcionalidades Principales
+El paciente solicita su cita en un portal público y la consulta con un número de seguimiento. Recepción la confirma en un horario libre del médico, y este atiende la consulta y registra síntomas, diagnóstico y tratamiento. Gerencia define los horarios de atención y revisa los reportes, mientras que administración controla las cuentas del personal.
 
-El sistema maneja distintos tipos de usuarios, cada uno con accesos y funciones específicas:
+Cada rol tiene su propio panel y accede solo a la información que le corresponde. El sistema calcula los horarios disponibles y evita que dos pacientes reserven la misma hora con un médico.
 
-- **Pacientes:** 
-  - Solicitud de citas médicas por especialidad.
-  - Consulta del estado de su cita mediante un número de seguimiento.
-- **Recepcionistas:** 
-  - Administración de las citas solicitadas (aprobar, asignar horario y médico, o cancelar).
-  - Registro manual de nuevos pacientes.
-- **Médicos:** 
-  - Visualización de su agenda de citas asignadas.
-  - Registro de diagnósticos, tratamientos y notas en el historial del paciente.
-- **Gerentes / Administradores:** 
-  - Visualización de métricas y estadísticas (citas por estado, rendimiento por médico).
-  - Configuración de la disponibilidad y horarios de los médicos.
-  - Exportación de reportes en formato PDF.
+## Capturas
 
-## Seguridad y Arquitectura
+### Portal de pacientes
 
-Este proyecto fue concebido pensando en la escalabilidad y en los más altos estándares de seguridad web modernos:
+| Validación de identidad | Solicitud de cita |
+|---|---|
+| ![Validación de identidad con cédula y fecha de nacimiento](docs/capturas/portal-identidad.jpg) | ![Formulario de solicitud de cita](docs/capturas/portal-solicitud.jpg) |
 
-- **Sesiones Stateless (HttpOnly Cookies):** Implementación de JWT inyectado directamente en cookies de seguridad gestionadas por el navegador, mitigando al 100% las vulnerabilidades de robo de tokens por XSS.
-- **Criptografía:** Hasheo asimétrico de contraseñas mediante **Bcrypt** con generación de *salts* dinámicos.
-- **Defensa Anti-Bots:** Integración de un Firewall (`express-rate-limit`) con prevención de ataques de Fuerza Bruta en el login y prevención de DDoS en la API general.
-- **Validación Estricta:** Uso de **Zod** para la inferencia de tipos y validación de esquemas de datos entrantes, rechazando peticiones malformadas antes de que alcancen los controladores.
-- **Tipado Fuerte:** Frontend desarrollado completamente en **TypeScript**, garantizando contratos de datos predecibles.
+![Consulta del estado de una cita por número de seguimiento](docs/capturas/portal-estado.jpg)
 
-## Estructura del Proyecto
+### Panel del personal
 
-El repositorio está dividido bajo un modelo Cliente-Servidor claramente demarcado:
+| Ingreso con perfiles de prueba | Recepción: solicitudes pendientes |
+|---|---|
+| ![Pantalla de ingreso con un botón por perfil](docs/capturas/ingreso.jpg) | ![Solicitudes pendientes de confirmar](docs/capturas/recepcion-pendientes.jpg) |
+| **Recepción: horarios libres del médico** | **Médico: agenda del día** |
+| ![Selección de fecha y hora disponibles](docs/capturas/recepcion-confirmar.jpg) | ![Agenda del médico](docs/capturas/medico-agenda.jpg) |
+| **Médico: historial de consulta** | **Gerencia: reportes** |
+| ![Edición del historial de una consulta](docs/capturas/medico-historial.jpg) | ![Métricas de la clínica](docs/capturas/gerencia-reportes.jpg) |
 
-```text
-SIGMEDIC/
-├── Backend/                 # Node.js + Express (API RESTful)
-│   ├── src/
-│   │   ├── config/          # Pool de conexiones PostgreSQL
-│   │   ├── controllers/     # Lógica de negocio por entidad
-│   │   ├── middlewares/     # Seguridad, Roles y Zod Validation
-│   │   ├── models/          # Consultas SQL nativas
-│   │   ├── routes/          # Enrutamiento de endpoints
-│   │   └── schemas/         # Esquemas de validación (Zod)
-│   └── .env.example         # Variables de entorno
-│
-├── Frontend/                # React 18 + Vite
-│   ├── src/
-│   │   ├── components/      # UI y Vistas separadas por Rol
-│   │   ├── services/        # Abstracción de red (Fetch API + Credentials)
-│   │   ├── types/           # Interfaces TypeScript globales
-│   │   └── utils/           # Utilidades (Generación de PDFs, formateo)
-│   └── tsconfig.json        # Configuración estricta de compilador
-│
-└── Database/
-    └── schema.sql           # DDL y DML para recreación de BD
-```
+<details>
+<summary>Vista en el móvil</summary>
+<br />
+<img src="docs/capturas/movil-recepcion.jpg" alt="Panel de recepción en un teléfono" width="300" />
+</details>
 
-## Instalación y Configuración Local
+## Funcionalidades
 
-### Prerrequisitos
-- **Node.js** v18+
-- **PostgreSQL** v14+
+- **Pacientes:** solicitar, consultar y cancelar citas.
+- **Recepción:** registrar pacientes y gestionar citas.
+- **Médicos:** ver la agenda y registrar historiales.
+- **Gerencia:** definir horarios y generar reportes en PDF.
+- **Administración:** gestionar usuarios y roles.
 
-### 1. Despliegue de la Base de Datos
-```bash
-# Entrar a la consola de Postgres
-psql -U postgres
-CREATE DATABASE clinica_db;
-CREATE USER admin_clinica WITH PASSWORD 'tu_password';
-GRANT ALL PRIVILEGES ON DATABASE clinica_db TO admin_clinica;
-\q
+## Instalación
 
-# Importar las tablas base
-psql -U admin_clinica -d clinica_db -f Database/schema.sql
-```
-
-### 2. Configurar Variables de Entorno
-```bash
-cd Backend
-cp .env.example .env
-# Edita tu archivo .env con las credenciales de la BD y tu JWT_SECRET
-cd ..
-```
-
-### 3. Instalación Rápida y Ejecución (Recomendado)
-El proyecto cuenta con scripts en la raíz para instalar y levantar todo simultáneamente.
+Requiere **Node.js 20 o superior**.
 
 ```bash
-# Instalar dependencias de Backend y Frontend al mismo tiempo
+git clone https://github.com/Cristobal18p/SIGMEDIC.git
+cd SIGMEDIC
 npm run install:all
+```
 
-# Construir Frontend y levantar Backend (Modo Producción)
+**Demo** con datos ficticios, sin base de datos:
+
+```bash
+npm run demo
+```
+
+Abra la dirección que aparece en la consola y elija un perfil.
+
+**Con PostgreSQL:** cree una base vacía, copie `Backend/.env.example` como `Backend/.env`, complete sus datos y ejecute:
+
+```bash
+npm run db:init
 npm start
-# La aplicación web completa estará disponible en http://localhost:3000
 ```
 
-### 4. Modo Desarrollo (Levantamiento Separado)
-Si deseas modificar el código y ver los cambios en tiempo real, levanta ambos servidores en terminales separadas:
+## Licencia
 
-**Terminal 1 (Backend):**
-```bash
-npm run dev:backend
-# API escuchando en http://localhost:3000
-```
-
-**Terminal 2 (Frontend):**
-```bash
-npm run dev:frontend
-# Cliente Vite disponible en http://localhost:5173
-```
-
-## Contribución
-
-1. Haz un Fork del proyecto
-2. Crea una rama para tu feature (`git checkout -b feature/nueva-funcionalidad`)
-3. Haz commit de tus cambios (`git commit -m 'feat: agregar nueva funcionalidad'`)
-4. Sube la rama (`git push origin feature/nueva-funcionalidad`)
-5. Abre un Pull Request
-
-## Licencia & Autor
-
-Este proyecto es de código abierto y está disponible bajo la licencia MIT.
-
-Desarrollado por **Cristobal Prado**  
-GitHub: [@Cristobal18p](https://github.com/Cristobal18p)
+[MIT](LICENSE)

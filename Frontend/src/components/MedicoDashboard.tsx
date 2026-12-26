@@ -20,7 +20,6 @@ export function MedicoDashboard({ user, onLogout }: MedicoDashboardProps) {
   const [historial, setHistorial] = useState<HistorialConsulta[]>([]);
   const [loading, setLoading] = useState(true);
 
-  console.log("ID del médico recibido:", user.id_medico);
 
   useEffect(() => {
     const cargarDatos = async () => {
@@ -30,12 +29,10 @@ export function MedicoDashboard({ user, onLogout }: MedicoDashboardProps) {
           user.id_medico
         );
         setCitas(dataCitas);
-        console.log("Citas del médico cargadas:", dataCitas);
 
         // Cargar historiales
         const dataHistorial: HistorialConsulta[] = await getHistoriales();
         setHistorial(dataHistorial);
-        console.log("Historiales cargados:", dataHistorial);
       } catch (error) {
         console.error("Error al cargar datos:", error);
         toast.error("No se pudieron cargar los datos del médico");

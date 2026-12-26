@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Login } from "../types/login";
 import { Usuario, CrearUsuario, ActualizarUsuario } from "../types/usuario";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Button } from "./ui/button";
 import { LogOut, Users, UserCog } from "lucide-react";
 import { GestionUsuarios } from "./administrador/GestionUsuarios";
-import { Medico, MedicoDetalle } from "../types/medico";
+import { DatosMedico, Medico, MedicoDetalle } from "../types/medico";
 import {
   getMedicosDetalle,
   createMedico,
@@ -74,6 +75,7 @@ export function AdministradorDashboard({
         setMedicos(medicosNormalizados);
       } catch (error) {
         console.error("Error al cargar datos de administración", error);
+        toast.error("No se pudieron cargar los datos");
       }
     };
 
@@ -90,10 +92,7 @@ export function AdministradorDashboard({
   ) => {
     try {
       // 1. Crear el usuario primero
-      const res = await apiCreateUsuario(nuevoUsuario);
-
-      // Obtener el usuario creado del backend
-      const usuarioCreado = res.usuario || res;
+      const usuarioCreado = await apiCreateUsuario(nuevoUsuario);
       const id_usuario_creado = String(usuarioCreado.id_usuario);
 
       let id_medico_creado: string | undefined = undefined;
@@ -170,11 +169,16 @@ export function AdministradorDashboard({
       );
     } catch (error) {
       console.error("Error al actualizar usuario", error);
+      throw error;
     }
   };
 
-  const handleNuevoMedico = (nuevoMedico: Medico) => {
-    setMedicos([...medicos, nuevoMedico]);
+  const handleNuevoMedico = async (id_usuario: string, datos: DatosMedico) => {
+    const creado = await createMedico({ id_usuario, ...datos });
+    setMedicos((prev) => [
+      ...prev,
+      { ...datos, id_usuario, id_medico: String(creado.id_medico) },
+    ]);
   };
 
   const handleActualizarMedico = async (
@@ -186,7 +190,7 @@ export function AdministradorDashboard({
     }
   ) => {
     try {
-      const medicoActualizado = await updateMedico(id_medico, datosActualizar);
+      await updateMedico(id_medico, datosActualizar);
 
       setMedicos((prev) =>
         prev.map((m) =>

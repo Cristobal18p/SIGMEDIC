@@ -13,6 +13,7 @@ import {
   createDisponibilidad,
   deleteDisponibilidad,
 } from "../services/disponibilidad";
+import { mensajeDeError } from "../services/api";
 import { getCitas } from "../services/citas";
 import { toast } from "sonner";
 
@@ -64,21 +65,12 @@ export function GerenteDashboard({ user, onLogout }: GerenteDashboardProps) {
 
   const handleNuevaDisponibilidad = async (nueva: CrearDisponibilidad) => {
     try {
-      // Capitalizar dia_semana para enviarlo a la BD (Lunes, Martes, etc.)
-      const diaNormalizado =
-        nueva.dia_semana.charAt(0).toUpperCase() + nueva.dia_semana.slice(1);
-      const nuevaNormalizada: any = {
-        ...nueva,
-        dia_semana: diaNormalizado,
-      };
-
-      const creada = await createDisponibilidad(nuevaNormalizada);
-      setDisponibilidad([...disponibilidad, creada]);
+      await createDisponibilidad(nueva);
       toast.success("Disponibilidad creada exitosamente");
-      await cargarDatos(); // Recargar para sincronizar
+      await cargarDatos();
     } catch (error) {
       console.error("Error al crear disponibilidad:", error);
-      toast.error("Error al crear disponibilidad");
+      toast.error(mensajeDeError(error, "Error al crear disponibilidad"));
     }
   };
 

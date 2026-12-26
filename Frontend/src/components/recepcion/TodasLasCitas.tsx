@@ -7,6 +7,7 @@ import {
   CardTitle,
 } from "../ui/card";
 import { Badge } from "../ui/badge";
+import { MostrarMas } from "../MostrarMas";
 import { Input } from "../ui/input";
 import {
   Select,
@@ -18,6 +19,8 @@ import {
 import { FileText, Search } from "lucide-react";
 import { CitaDetalle } from "../../types/cita";
 
+const CITAS_POR_PAGINA = 20;
+
 interface TodasLasCitasProps {
   citas: CitaDetalle[];
   onActualizarCita: (cita: CitaDetalle) => void;
@@ -26,6 +29,7 @@ interface TodasLasCitasProps {
 export function TodasLasCitas({ citas }: TodasLasCitasProps) {
   const [filtroEstado, setFiltroEstado] = useState<string>("todas");
   const [busqueda, setBusqueda] = useState("");
+  const [visibles, setVisibles] = useState(CITAS_POR_PAGINA);
 
   const to12h = (hora?: string) => {
     if (!hora) return "";
@@ -92,12 +96,10 @@ export function TodasLasCitas({ citas }: TodasLasCitasProps) {
     .sort((a, b) => {
       const fechaA = new Date(a.fecha_solicitud).getTime();
       const fechaB = new Date(b.fecha_solicitud).getTime();
-      const numA = parseInt(a.numero_seguimiento.replace(/\D/g, ""), 10);
-      const numB = parseInt(b.numero_seguimiento.replace(/\D/g, ""), 10);
 
-      // Ordenar primero por fecha_solicitud descendente, luego por número de seguimiento descendente
+      // Ordenar primero por fecha_solicitud descendente, luego la más reciente
       if (fechaB !== fechaA) return fechaB - fechaA;
-      return numB - numA;
+      return Number(b.id_cita) - Number(a.id_cita);
     });
 
   return (
@@ -145,7 +147,7 @@ export function TodasLasCitas({ citas }: TodasLasCitasProps) {
               <p>No se encontraron citas con los filtros aplicados</p>
             </div>
           ) : (
-            citasFiltradas.map((cita) => (
+            citasFiltradas.slice(0, visibles).map((cita) => (
               <div
                 key={cita.numero_seguimiento}
                 className="p-4 border border-gray-200 rounded-lg hover:border-gray-300 transition-colors"
@@ -197,6 +199,11 @@ export function TodasLasCitas({ citas }: TodasLasCitasProps) {
               </div>
             ))
           )}
+          <MostrarMas
+            total={citasFiltradas.length}
+            visibles={visibles}
+            onMostrar={() => setVisibles((v) => v + CITAS_POR_PAGINA)}
+          />
         </div>
 
         {/* Estadísticas */}

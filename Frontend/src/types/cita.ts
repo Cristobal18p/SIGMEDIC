@@ -15,20 +15,20 @@ export interface Cita {
   creado_por?: "paciente" | "recepcionista"
 }
 
-// Dashboard de Recepcion y Paciente
+// Recepción: la cita queda confirmada al crearse
 export interface CreateCita {
   id_paciente: string;
   id_medico: string;
-  fecha_solicitud: string;
-  tipo_cita: string;
-  preferencia_turno: string;
-  tipo_solicitud: string;
-  creado_por?: string;
+  tipo_cita: "nueva" | "control";
+  fecha_cita: string;
+  hora_cita: string;
+}
 
-  // Solo recepción (confirmación inmediata)
-  fecha_cita?: string;
-  hora_cita?: string;
-  fecha_confirmacion?: string;
+// Portal: el paciente solicita y recepción asigna fecha y hora
+export interface SolicitudCitaWeb {
+  id_medico: string;
+  tipo_cita: "nueva" | "control";
+  preferencia_turno: "AM" | "PM";
 }
 
 

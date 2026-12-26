@@ -14,3 +14,7 @@ build/
 .DS_Store
 .vscode/
 .idea/
+
+# Base de datos embebida
+Backend/.data/
+Backend/.cache/

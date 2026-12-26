@@ -16,12 +16,12 @@ import {
   SelectValue,
 } from "../ui/select";
 import { CheckCircle, Calendar } from "lucide-react";
-import { Paciente } from "../../types/paciente";
+import { PacientePortal } from "../../types/paciente";
 import { Especialidad, Medico } from "../../types/medico";
 import { getEspecialidades, getMedicos } from "../../services/medicos";
 
 interface SolicitudCitaProps {
-  paciente: Paciente;
+  paciente: PacientePortal;
   onSolicitar: (data: SolicitudCitaData) => void;
   onCancelar: () => void;
 }
@@ -51,7 +51,7 @@ export function SolicitudCita({
   }, []);
 
   const medicosDisponibles = especialidadSeleccionada
-    ? medicos.filter((m) => m.id_especialidad === especialidadSeleccionada)
+    ? medicos.filter((m) => String(m.id_especialidad) === especialidadSeleccionada)
     : [];
 
   const handleSolicitar = () => {
@@ -112,7 +112,7 @@ export function SolicitudCita({
                   {especialidades.map((esp) => (
                     <SelectItem
                       key={esp.id_especialidad}
-                      value={esp.id_especialidad}
+                      value={String(esp.id_especialidad)}
                     >
                       {esp.nombre_especialidad}
                     </SelectItem>
@@ -148,7 +148,7 @@ export function SolicitudCita({
                     medicosDisponibles.map((medico) => (
                       <SelectItem
                         key={medico.id_medico}
-                        value={medico.id_medico}
+                        value={String(medico.id_medico)}
                       >
                         {"Dr/a. " + medico.nombre_completo}
                       </SelectItem>
@@ -214,7 +214,7 @@ export function SolicitudCita({
               <Button
                 onClick={handleSolicitar}
                 className="flex-1"
-                disabled={!especialidadSeleccionada}
+                disabled={!medicoSeleccionado}
               >
                 Solicitar Cita
               </Button>

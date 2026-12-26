@@ -1,7 +1,7 @@
-import pool from "../config/db.js";
+import db from "../config/db.js";
 
 export const findAllMedicos = async () => {
-  const result = await pool.query(`
+  const result = await db.query(`
     SELECT 
       m.id_medico, 
       m.id_especialidad,
@@ -15,7 +15,7 @@ export const findAllMedicos = async () => {
 
 // Detalle de médicos para edición (incluye relación con usuario y datos de contacto)
 export const findAllMedicosDetalle = async () => {
-  const result = await pool.query(`
+  const result = await db.query(`
     SELECT 
       m.id_medico,
       m.id_usuario,
@@ -32,7 +32,7 @@ export const createMedico = async (data) => {
   const { id_usuario, id_especialidad, email_contacto, telefono_contacto } =
     data;
 
-  const result = await pool.query(
+  const result = await db.query(
     `INSERT INTO medicos (id_usuario, id_especialidad, email_contacto, telefono_contacto)
      VALUES ($1, $2, $3, $4)
      RETURNING *;`,
@@ -45,7 +45,7 @@ export const createMedico = async (data) => {
 export const updateMedico = async (id_medico, data) => {
   const { id_especialidad, email_contacto, telefono_contacto } = data;
 
-  const result = await pool.query(
+  const result = await db.query(
     `UPDATE medicos
      SET id_especialidad = $1,
          email_contacto = $2,
@@ -59,7 +59,7 @@ export const updateMedico = async (id_medico, data) => {
 };
 
 export const getDisponibilidadPorMedico = async (id_medico) => {
-  const result = await pool.query(
+  const result = await db.query(
     `
     SELECT 
       dia_semana,

@@ -28,33 +28,26 @@ import {
 } from "../ui/dialog";
 import { UserRole } from "../../types/login";
 import { Usuario, CrearUsuario, ActualizarUsuario } from "../../types/usuario";
-import { Medico, Especialidad } from "../../types/medico";
-import { getEspecialidades } from "../../services/especialidad";
+import { DatosMedico, Medico, Especialidad } from "../../types/medico";
+import { getEspecialidades } from "../../services/medicos";
 
 import { Users, Plus, Edit, Search } from "lucide-react";
 import { toast } from "sonner";
+import { mensajeDeError } from "../../services/api";
 
 interface GestionUsuariosProps {
   usuarios: Usuario[];
   medicos: Medico[];
   onNuevoUsuario: (
     usuario: CrearUsuario,
-    datosMedico?: {
-      id_especialidad: string;
-      email_contacto: string;
-      telefono_contacto: string;
-    }
-  ) => void;
-  onActualizarUsuario: (id_usuario: string, datos: ActualizarUsuario) => void;
-  onNuevoMedico: (medico: Medico) => void;
-  onActualizarMedico: (
-    id_medico: string,
-    datos: {
-      id_especialidad: string;
-      email_contacto: string;
-      telefono_contacto: string;
-    }
-  ) => void;
+    datosMedico?: DatosMedico
+  ) => Promise<void>;
+  onActualizarUsuario: (
+    id_usuario: string,
+    datos: ActualizarUsuario
+  ) => Promise<void>;
+  onNuevoMedico: (id_usuario: string, datos: DatosMedico) => Promise<void>;
+  onActualizarMedico: (id_medico: string, datos: DatosMedico) => Promise<void>;
 }
 
 export function GestionUsuarios({
@@ -159,97 +152,58 @@ export function GestionUsuarios({
     setDialogOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (editando && usuarioEditando) {
-      // Actualizar usuario
-      const datosActualizar: ActualizarUsuario = {
-        nombre_usuario: formData.nombre_usuario,
-        nombre: formData.nombre,
-        apellido: formData.apellido,
-        rol: formData.rol,
-        estado: formData.estado,
-      };
-
-      // Solo incluir contraseña si se marcó cambiar
-      if (formData.cambiarContrasena && formData.password) {
-        datosActualizar.contrasena = formData.password;
-      }
-
-      onActualizarUsuario(usuarioEditando.id_usuario, datosActualizar);
-
-      // Gestión de datos de médico
-      if (formData.rol === "medico") {
-        // Buscar el médico por id_usuario en el array de médicos
-        const medicoExistente = medicos.find(
-          (m) => String(m.id_usuario) === String(usuarioEditando.id_usuario)
-        );
-
-        if (!medicoExistente) {
-          // Si cambió a rol médico y no tenía datos de médico, crearlos
-          const nuevoMedico: Medico = {
-            id_medico: "",
-            id_usuario: usuarioEditando.id_usuario,
+    const { nombre_usuario, nombre, apellido, rol, estado, password } =
+      formData;
+    const usuario = { nombre_usuario, nombre, apellido, rol, estado };
+    const datosMedico: DatosMedico | undefined =
+      rol === "medico"
+        ? {
             id_especialidad: formData.id_especialidad,
             email_contacto: formData.email_contacto,
             telefono_contacto: formData.telefono_contacto,
-          };
-          onNuevoMedico(nuevoMedico);
-        } else {
-          // Si ya era médico, actualizar sus datos usando el id_medico correcto
-          onActualizarMedico(medicoExistente.id_medico, {
-            id_especialidad: formData.id_especialidad,
-            email_contacto: formData.email_contacto,
-            telefono_contacto: formData.telefono_contacto,
-          });
-        }
-      }
-
-      toast.success("Usuario actualizado exitosamente");
-    } else {
-      // Validar que tenga contraseña al crear
-      if (!formData.password) {
-        toast.error("La contraseña es requerida para crear un usuario");
-        return;
-      }
-
-      // Crear nuevo usuario - solo enviar: nombre_usuario, nombre, apellido, contraseña, rol, estado
-      const nuevoUsuario: CrearUsuario = {
-        nombre_usuario: formData.nombre_usuario,
-        nombre: formData.nombre,
-        apellido: formData.apellido,
-        contrasena: formData.password,
-        rol: formData.rol,
-        estado: formData.estado,
-      };
-
-      // Si es médico, preparar datos del médico para enviar después de crear usuario
-      let datosMedico:
-        | {
-            id_especialidad: string;
-            email_contacto: string;
-            telefono_contacto: string;
           }
-        | undefined = undefined;
+        : undefined;
 
-      if (formData.rol === "medico") {
-        if (!formData.id_especialidad) {
-          toast.error("Debe seleccionar una especialidad para el médico");
-          return;
-        }
-        datosMedico = {
-          id_especialidad: formData.id_especialidad,
-          email_contacto: formData.email_contacto,
-          telefono_contacto: formData.telefono_contacto,
-        };
-      }
-
-      onNuevoUsuario(nuevoUsuario, datosMedico);
-      toast.success("Usuario creado exitosamente");
+    if (datosMedico && !datosMedico.id_especialidad) {
+      toast.error("Debe seleccionar una especialidad para el médico");
+      return;
+    }
+    if (!editando && !password) {
+      toast.error("La contraseña es requerida para crear un usuario");
+      return;
     }
 
-    setDialogOpen(false);
+    try {
+      if (editando && usuarioEditando) {
+        const { id_usuario } = usuarioEditando;
+        await onActualizarUsuario(id_usuario, {
+          ...usuario,
+          // Solo incluir contraseña si se marcó cambiar
+          ...(formData.cambiarContrasena && password
+            ? { contrasena: password }
+            : {}),
+        });
+
+        if (datosMedico) {
+          const medico = medicos.find(
+            (m) => String(m.id_usuario) === String(id_usuario)
+          );
+          await (medico
+            ? onActualizarMedico(medico.id_medico, datosMedico)
+            : onNuevoMedico(id_usuario, datosMedico));
+        }
+        toast.success("Usuario actualizado exitosamente");
+      } else {
+        await onNuevoUsuario({ ...usuario, contrasena: password }, datosMedico);
+        toast.success("Usuario creado exitosamente");
+      }
+      setDialogOpen(false);
+    } catch (error) {
+      toast.error(mensajeDeError(error, "No se pudo guardar el usuario"));
+    }
   };
 
   const usuariosFiltrados = usuarios.filter(

@@ -5,10 +5,11 @@ import { MedicoDashboard } from "./components/MedicoDashboard";
 import { GerenteDashboard } from "./components/GerenteDashboard";
 import { AdministradorDashboard } from "./components/AdministradorDashboard";
 import { PortalPaciente } from "./components/PortalPaciente";
-import { Toaster } from "sonner";
+import { Toaster, toast } from "sonner";
 import { Login } from "./types/login";
 import { Button } from "./components/ui/button";
-import { API_URL } from "./config";
+import { EVENTO_SESION_EXPIRADA } from "./services/api";
+import { logoutUsuario } from "./services/usuario";
 
 type View = "login" | "portal" | "dashboard";
 
@@ -56,21 +57,32 @@ export default function App() {
     localStorage.setItem(VIEW_STORAGE_KEY, "dashboard");
   };
 
-  const handleLogout = async () => {
-    try {
-      await fetch(`${API_URL}/api/auth/logout`, {
-        method: "POST",
-        credentials: "include"
-      });
-    } catch (e) {
-      console.error("Error al cerrar sesión", e);
-    }
+  const cerrarSesionLocal = () => {
     setCurrentUser(null);
     setCurrentView("login");
-    // Limpiar localStorage
     localStorage.removeItem(SESSION_STORAGE_KEY);
     localStorage.removeItem(VIEW_STORAGE_KEY);
   };
+
+  const handleLogout = async () => {
+    try {
+      await logoutUsuario();
+    } catch (e) {
+      console.error("Error al cerrar sesión", e);
+    }
+    cerrarSesionLocal();
+  };
+
+  useEffect(() => {
+    const alExpirar = () => {
+      cerrarSesionLocal();
+      toast.error("Su sesión expiró. Ingrese nuevamente.", {
+        id: EVENTO_SESION_EXPIRADA,
+      });
+    };
+    window.addEventListener(EVENTO_SESION_EXPIRADA, alExpirar);
+    return () => window.removeEventListener(EVENTO_SESION_EXPIRADA, alExpirar);
+  }, []);
 
   const handlePortalPaciente = () => {
     setCurrentView("portal");
@@ -103,7 +115,7 @@ export default function App() {
     );
   }
 
-  if (!currentUser && currentView === "login") {
+  if (!currentUser || currentView === "login") {
     return (
       <>
         <Toaster position="top-right" richColors />
@@ -115,7 +127,7 @@ export default function App() {
     );
   }
 
-  if (currentView === "dashboard" && currentUser) {
+  {
     switch (currentUser.rol.toLowerCase()) {
       case "recepcionista":
         return (

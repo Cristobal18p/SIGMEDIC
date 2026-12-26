@@ -1,5 +1,8 @@
 import express from "express";
-import { verifyToken } from "../middlewares/auth.middleware.js";
+import { permitirRoles, verifyToken } from "../middlewares/auth.middleware.js";
+import { validate } from "../middlewares/validate.middleware.js";
+import { conId } from "../schemas/comun.schema.js";
+import { createMedicoSchema, updateMedicoSchema } from "../schemas/usuario.schema.js";
 import {
   getMedicos,
   getDisponibilidadPorMedico,
@@ -9,11 +12,15 @@ import {
 } from "../controllers/medico.controller.js";
 
 const router = express.Router();
+const admin = permitirRoles("admin");
 
+// Público: el portal necesita la lista para solicitar citas
 router.get("/", getMedicos);
-router.get("/detalle", verifyToken, getMedicosDetalle);
-router.get("/:id/disponibilidad", getDisponibilidadPorMedico);
-router.post("/", verifyToken, createMedico);
-router.put("/:id", verifyToken, updateMedico);
+
+router.use(verifyToken);
+router.get("/detalle", admin, getMedicosDetalle);
+router.get("/:id/disponibilidad", validate(conId), getDisponibilidadPorMedico);
+router.post("/", admin, validate(createMedicoSchema), createMedico);
+router.put("/:id", admin, validate(updateMedicoSchema), updateMedico);
 
 export default router;

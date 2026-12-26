@@ -1,92 +1,51 @@
-import { API_URL } from "../config";
-import { CreateCita, CitaDetalle, HistorialConsulta } from "../types/cita";
+import { api, apiPersonal } from "./api";
+import { CreateCita, CitaDetalle, SolicitudCitaWeb } from "../types/cita";
 
-// Obtener todas las citas
-export async function getCitas(): Promise<CitaDetalle[]> {
-  // Usamos el endpoint con formato consistente (YYYY-MM-DD, HH24:MI)
-  const res = await fetch(`${API_URL}/api/citas/todas`);
-  if (!res.ok) throw new Error("Error al obtener citas");
-  return res.json();
-}
-
-// Crear nueva cita
-export async function createCitaRecepcion(cita: CreateCita): Promise<CitaDetalle> {
-  const res = await fetch(`${API_URL}/api/citas`, {
+// Portal del paciente
+export const solicitarCita = (cita: SolicitudCitaWeb) =>
+  api<Pick<CitaDetalle, "numero_seguimiento" | "estado_cita">>("/citas/web", {
     method: "POST",
-    credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    body: JSON.stringify(cita),
+    body: cita,
   });
-  if (!res.ok) throw new Error("Error al crear cita");
-  return res.json();
-}
 
-// Actualizar estado de cita
-export async function actualizarEstadoCita(id: string, estado: string): Promise<CitaDetalle> {
-  const res = await fetch(`${API_URL}/api/citas/${id}/estado`, {
+export const getCitaPorSeguimiento = (numero: string) =>
+  api<CitaDetalle>(`/citas/seguimiento/${encodeURIComponent(numero)}`);
+
+export const cancelarCitaPaciente = (numero: string) =>
+  api(`/citas/seguimiento/${encodeURIComponent(numero)}/cancelar`, {
     method: "PUT",
-    credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    body: JSON.stringify({ estado }),
   });
-  if (!res.ok) throw new Error("Error al actualizar cita");
-  return res.json();
-}
 
-// Para el portal de paciente, busqueda cita por numero de seguimiento. 
-export async function getCitaPorSeguimiento(numero: string) {
-  const res = await fetch(`${API_URL}/api/citas/seguimiento/${numero}`);
-  if (!res.ok) throw new Error("Error al buscar cita");
-  return res.json();
-}
+// Personal de la clínica
+export const getCitas = () => apiPersonal<CitaDetalle[]>("/citas");
 
-// Para cancelar la cita dentro del portal de paciente. 
-export async function cancelarCita(numero_seguimiento: string, cancelado_por: "paciente" | "recepcion") {
-  const res = await fetch(`${API_URL}/api/citas/${numero_seguimiento}/cancelar`, {
+export const createCitaRecepcion = (cita: CreateCita) =>
+  apiPersonal<CitaDetalle>("/citas", { method: "POST", body: cita });
+
+export const cancelarCita = (numero: string) =>
+  apiPersonal(`/citas/${encodeURIComponent(numero)}/cancelar`, {
     method: "PUT",
-    credentials: "include", headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ cancelado_por }),
   });
 
-  if (!res.ok) throw new Error("Error al cancelar cita");
-  return res.json();
-}
-
-// Confirmar cita (asignar fecha y hora)
-export async function confirmarCita(
+export const confirmarCita = (
   id_cita: string,
   fecha_cita: string,
   hora_cita: string
-): Promise<CitaDetalle> {
-  const res = await fetch(`${API_URL}/api/citas/${id_cita}/confirmar`, {
+) =>
+  apiPersonal<CitaDetalle>(`/citas/${id_cita}/confirmar`, {
     method: "PUT",
-    credentials: "include", headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ fecha_cita, hora_cita }),
+    body: { fecha_cita, hora_cita },
   });
 
-  if (!res.ok) throw new Error("Error al confirmar cita");
-  return res.json();
-}
+export const marcarCitaAtendida = (id_cita: string) =>
+  apiPersonal<CitaDetalle>(`/citas/${id_cita}/estado`, {
+    method: "PUT",
+    body: { estado: "atendida" },
+  });
 
-
-
-// API pensados para el dashboard del medico
-export const obtenerCitasPorMedico = async (id_medico: string): Promise<CitaDetalle[]> => {
-  const res = await fetch(`${API_URL}/api/citas/medico/${id_medico}`);
-
-  if (!res.ok) {
-    throw new Error("Error al obtener citas del médico");
-  }
-
-  const data = await res.json();
-  return data.citas;
+export const obtenerCitasPorMedico = async (id_medico: string) => {
+  const { citas } = await apiPersonal<{ citas: CitaDetalle[] }>(
+    `/citas/medico/${id_medico}`
+  );
+  return citas;
 };
-

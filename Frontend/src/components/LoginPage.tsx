@@ -11,9 +11,18 @@ import { Button } from "./ui/button";
 import { Label } from "./ui/label";
 import { Login } from "../types/login";
 import { loginUsuario } from "../services/usuario";
+import { useModoDemo } from "../utils/useModoDemo";
 
 import { AlertCircle, Users } from "lucide-react";
 import { Alert, AlertDescription } from "./ui/alert";
+
+const CONTRASENA_DEMO = "Demo2026!";
+const USUARIOS_DEMO = [
+  { usuario: "recepcion", rol: "Recepción" },
+  { usuario: "medico", rol: "Médico" },
+  { usuario: "gerente", rol: "Gerencia" },
+  { usuario: "admin", rol: "Administración" },
+];
 
 interface LoginPageProps {
   onLogin: (user: Login) => void;
@@ -23,6 +32,7 @@ export function LoginPage({ onLogin, onPortalPaciente }: LoginPageProps) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const demo = useModoDemo();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,11 +45,6 @@ export function LoginPage({ onLogin, onPortalPaciente }: LoginPageProps) {
 
     try {
       const data = await loginUsuario(username, password);
-
-      if (data.usuario.estado !== "activo") {
-        setError("Usuario inactivo o bloqueado");
-        return;
-      }
 
       setUsername("");
       setPassword("");
@@ -55,7 +60,7 @@ export function LoginPage({ onLogin, onPortalPaciente }: LoginPageProps) {
     <div
       className="min-h-screen p-4 relative"
       style={{
-        backgroundImage: "url(/fondo_clinica.jpg)",
+        backgroundImage: "url(/fondo_clinica.webp)",
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
@@ -83,7 +88,7 @@ export function LoginPage({ onLogin, onPortalPaciente }: LoginPageProps) {
             <div className="flex justify-center mb-2">
               <img
                 src="/logo-clinica.svg"
-                alt="Logo Clínica San Osorio"
+                alt="Logo Clínica Santana"
                 className="h-12 w-12"
               />
             </div>
@@ -135,6 +140,32 @@ export function LoginPage({ onLogin, onPortalPaciente }: LoginPageProps) {
                 Iniciar Sesión
               </Button>
             </form>
+
+            {demo && (
+              <div className="mt-6 p-3 rounded-lg bg-blue-50">
+                <p className="text-sm text-gray-600 mb-2">
+                  Versión de demostración con datos ficticios. Elija un perfil
+                  y pulse «Iniciar Sesión»:
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {USUARIOS_DEMO.map(({ usuario, rol }) => (
+                    <Button
+                      key={usuario}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setError("");
+                        setUsername(usuario);
+                        setPassword(CONTRASENA_DEMO);
+                      }}
+                    >
+                      {rol}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

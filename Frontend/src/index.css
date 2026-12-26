@@ -432,7 +432,7 @@
 
   /* Fondo del Portal del Paciente */
   .portal-paciente-bg {
-    background-image: url('/fondo.jpg');
+    background-image: url('/fondo.webp');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;

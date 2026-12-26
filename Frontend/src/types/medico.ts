@@ -13,6 +13,12 @@ export interface Medico {
   especialidad_nombre?: string;
 }
 
+export interface DatosMedico {
+  id_especialidad: string;
+  email_contacto: string;
+  telefono_contacto: string;
+}
+
 // Interface específica para el detalle de médicos que devuelve el backend
 // para el panel de administración (edición de usuario médico)
 export interface MedicoDetalle {

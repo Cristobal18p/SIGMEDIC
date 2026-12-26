@@ -1,34 +1,36 @@
 import express from "express";
-import { verifyToken } from "../middlewares/auth.middleware.js";
-import { validate } from "../middlewares/validate.middleware.js";
-import { createCitaSchema } from "../schemas/cita.schema.js";
 import {
-  createCita,
-  ObtenerCitaPorSeguimiento,
-  obtenerCitas,
-  cancelarCitaController,
-  getCitas,
-  updateCitaController,
-  confirmarCitaController,
-  getCitasMedicos,
-  actualizarEstadoCitaController,
-} from "../controllers/cita.controller.js";
+  permitirRoles,
+  verifyPaciente,
+  verifyToken,
+} from "../middlewares/auth.middleware.js";
+import { limiteConsultaPublica } from "../middlewares/limites.middleware.js";
+import { validate } from "../middlewares/validate.middleware.js";
+import {
+  createCitaSchema,
+  estadoCitaSchema,
+  horarioCitaSchema,
+  solicitarCitaSchema,
+} from "../schemas/cita.schema.js";
+import { conId } from "../schemas/comun.schema.js";
+import * as cita from "../controllers/cita.controller.js";
 
 const router = express.Router();
+const recepcion = permitirRoles("recepcionista", "admin");
 
-router.post("/", validate(createCitaSchema), createCita);
-router.get("/seguimiento/:numero", ObtenerCitaPorSeguimiento);
-router.put("/:numero/cancelar", cancelarCitaController);
-// Listado con filtros
-router.get("/", verifyToken, obtenerCitas);
-// Listado completo
-router.get("/todas", verifyToken, getCitas);
-// Actualizar una cita por id (relativo al prefijo /api/citas)
-router.put("/:id", verifyToken, updateCitaController);
-// Actualizar sólo el estado
-router.put("/:id/estado", verifyToken, actualizarEstadoCitaController);
-// Confirmar cita
-router.put("/:id_cita/confirmar", verifyToken, confirmarCitaController);
+// Portal del paciente
+router.post("/web", verifyPaciente, validate(solicitarCitaSchema), cita.solicitarCita);
+router.get("/seguimiento/:numero", limiteConsultaPublica, cita.ObtenerCitaPorSeguimiento);
+router.put("/seguimiento/:numero/cancelar", limiteConsultaPublica, cita.cancelarCitaPaciente);
 
-router.get("/medico/:id_medico", verifyToken, getCitasMedicos);
+// Personal de la clínica
+router.use(verifyToken);
+router.get("/", permitirRoles("recepcionista", "gerente", "admin"), cita.getCitas);
+router.post("/", recepcion, validate(createCitaSchema), cita.createCita);
+router.get("/medico/:id", validate(conId), cita.getCitasMedico);
+router.put("/:numero/cancelar", recepcion, cita.cancelarCitaRecepcion);
+router.put("/:id/confirmar", recepcion, validate(horarioCitaSchema), cita.confirmarCita);
+router.put("/:id/reprogramar", recepcion, validate(horarioCitaSchema), cita.reprogramarCita);
+router.put("/:id/estado", permitirRoles("medico"), validate(estadoCitaSchema), cita.marcarAtendida);
+
 export default router;

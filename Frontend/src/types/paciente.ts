@@ -10,6 +10,9 @@ export interface Paciente {
   estado?: 'activo' | 'inactivo' | 'bloqueado';
 }
 
+// Datos mínimos que recibe el portal tras validar la identidad
+export type PacientePortal = Pick<Paciente, "nombre" | "apellido" | "cedula">;
+
 // Portal de Paciente 
 export interface ValidarIdentidad {
   cedula: string; 
