@@ -1,86 +1,24 @@
-import { API_URL } from "../config";
+import { api, apiPersonal } from "./api";
 import {
-  Medico,
-  Especialidad,
+  DatosMedico,
   DisponibilidadMedico,
+  Especialidad,
+  Medico,
   MedicoDetalle,
 } from "../types/medico";
 
+// Públicos: también los usa el portal del paciente
+export const getEspecialidades = () => api<Especialidad[]>("/especialidades");
+export const getMedicos = () => api<Medico[]>("/medicos");
 
-// Obtener todas las Especialdiades
-export async function getEspecialidades(): Promise<Especialidad[]> {
-  const res = await fetch(`${API_URL}/api/especialidades`);
-  if (!res.ok) throw new Error("Error al obtener especialidades");
-  return res.json();
-}
+export const getMedicosDetalle = () =>
+  apiPersonal<MedicoDetalle[]>("/medicos/detalle");
 
-// Obtener todos los médicos
-export async function getMedicos(): Promise<Medico[]> {
-  const res = await fetch(`${API_URL}/api/medicos`);
-  if (!res.ok) throw new Error("Error al obtener médicos");
-  return res.json();
-}
+export const getDisponibilidadMedico = (id_medico: string) =>
+  apiPersonal<DisponibilidadMedico[]>(`/medicos/${id_medico}/disponibilidad`);
 
-// Obtener detalle de médicos (para edición en dashboard admin)
-export async function getMedicosDetalle(): Promise<MedicoDetalle[]> {
-  const res = await fetch(`${API_URL}/api/medicos/detalle`);
-  if (!res.ok) throw new Error("Error al obtener detalle de médicos");
-  return res.json();
-}
+export const createMedico = (data: DatosMedico & { id_usuario: string }) =>
+  apiPersonal<Medico>("/medicos", { method: "POST", body: data });
 
-// Obtener disponibilidad de un médico
-export async function getDisponibilidadMedico(id_medico: string): Promise<DisponibilidadMedico[]> {
-  const res = await fetch(`${API_URL}/api/medicos/${id_medico}/disponibilidad`);
-  if (!res.ok) throw new Error("Error al obtener disponibilidad");
-  return res.json();
-}
-
-// Crear médico
-export async function createMedico(data: {
-  id_usuario: string;
-  id_especialidad: string;
-  email_contacto: string;
-  telefono_contacto: string;
-}): Promise<Medico> {
-  const res = await fetch(`${API_URL}/api/medicos`, {
-    method: "POST",
-    credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    body: JSON.stringify(data),
-  });
-
-  if (!res.ok) {
-    const error = await res.json().catch(() => ({}));
-    throw new Error(error.message || "Error al crear médico");
-  }
-
-  return res.json();
-}
-
-// Actualizar médico
-export async function updateMedico(
-  id_medico: string,
-  data: {
-    id_especialidad: string;
-    email_contacto: string;
-    telefono_contacto: string;
-  }
-): Promise<Medico> {
-  const res = await fetch(`${API_URL}/api/medicos/${id_medico}`, {
-    method: "PUT",
-    credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    body: JSON.stringify(data),
-  });
-
-  if (!res.ok) {
-    const error = await res.json().catch(() => ({}));
-    throw new Error(error.message || "Error al actualizar médico");
-  }
-
-  return res.json();
-}
+export const updateMedico = (id_medico: string, data: DatosMedico) =>
+  apiPersonal<Medico>(`/medicos/${id_medico}`, { method: "PUT", body: data });

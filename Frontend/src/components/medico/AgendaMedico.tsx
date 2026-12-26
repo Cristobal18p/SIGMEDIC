@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { CitaDetalle } from "../../types/cita";
 import { Calendar, Clock, CheckCircle, FileText } from "lucide-react";
 import { toast } from "sonner";
-import { actualizarEstadoCita } from "../../services/citas";
+import { marcarCitaAtendida } from "../../services/citas";
 
 interface AgendaMedicoProps {
   citas: CitaDetalle[];
@@ -38,7 +38,7 @@ export function AgendaMedico({ citas, onActualizarCita }: AgendaMedicoProps) {
 
   const marcarComoAtendido = async (cita: CitaDetalle) => {
     try {
-      const actualizado = await actualizarEstadoCita(cita.id_cita, "atendida");
+      const actualizado = await marcarCitaAtendida(cita.id_cita);
       onActualizarCita({ ...cita, estado_cita: actualizado.estado_cita });
       toast.success("Paciente marcado como atendido");
     } catch (error) {

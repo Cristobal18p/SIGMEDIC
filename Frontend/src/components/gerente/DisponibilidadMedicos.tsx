@@ -33,8 +33,7 @@ import {
   DiaSemana,
 } from "../../types/disponibilidad";
 import { Medico, Especialidad } from "../../types/medico";
-import { getMedicos } from "../../services/medicos";
-import { getEspecialidades } from "../../services/especialidad";
+import { getMedicos, getEspecialidades } from "../../services/medicos";
 import { Clock, Plus, Trash2, Calendar } from "lucide-react";
 import { toast } from "sonner";
 
@@ -167,7 +166,7 @@ export function DisponibilidadMedicos({
   return (
     <div className="grid gap-6">
       {/* Panel de Configuración - Izquierda */}
-      <Card className="h-[800px] flex flex-col">
+      <Card className="h-[800px] flex flex-col min-w-0 overflow-hidden">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Clock className="w-5 h-5" />
@@ -178,7 +177,7 @@ export function DisponibilidadMedicos({
           </CardDescription>
         </CardHeader>
         <div className="px-6 pb-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             <div className="flex items-center gap-2">
               <Label className="text-sm whitespace-nowrap">Especialidad:</Label>
               <Select
@@ -400,9 +399,9 @@ export function DisponibilidadMedicos({
       </Card>
 
       {/* Vista Semanal - Derecha */}
-      <Card className="h-[800px] flex flex-col">
+      <Card className="h-[800px] flex flex-col min-w-0 overflow-hidden">
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <CardTitle className="flex items-center gap-2">
               <Calendar className="w-5 h-5" />
               Vista Semanal de Disponibilidad

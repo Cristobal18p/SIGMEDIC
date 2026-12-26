@@ -23,6 +23,8 @@ import { toast } from "sonner";
 import { es } from "date-fns/locale";
 import { getDisponibilidadMedico } from "../../services/medicos";
 import { confirmarCita } from "../../services/citas";
+import { mensajeDeError } from "../../services/api";
+import { aFechaISO } from "../../utils/fechas";
 
 interface ConfirmarCitaDialogProps {
   cita: CitaDetalle | null;
@@ -75,9 +77,7 @@ export function ConfirmarCitaDialog({
       try {
         setCargandoDisponibilidad(true);
         setErrorDisponibilidad(null);
-        console.log("Cargando disponibilidad para médico:", cita.id_medico);
         const data = await getDisponibilidadMedico(cita.id_medico);
-        console.log("Disponibilidad recibida:", data);
         setDisponibilidadMedico(Array.isArray(data) ? data : []);
       } catch (e: any) {
         if (e.name === "AbortError") return;
@@ -142,7 +142,7 @@ export function ConfirmarCitaDialog({
 
   // Verificar si una hora ya está ocupada
   const horaOcupada = (fecha: Date, hora: string): boolean => {
-    const fechaStr = fecha.toISOString().split("T")[0];
+    const fechaStr = aFechaISO(fecha);
     return citasExistentes.some(
       (c) =>
         c.id_medico === cita?.id_medico &&
@@ -204,11 +204,6 @@ export function ConfirmarCitaDialog({
   };
 
   const handleConfirmar = async () => {
-    console.log("handleConfirmar llamado");
-    console.log("Cita completa:", cita);
-    console.log("id_cita:", cita?.id_cita);
-    console.log("fechaSeleccionada:", fechaSeleccionada);
-    console.log("horaSeleccionada:", horaSeleccionada);
 
     if (!cita || !fechaSeleccionada || !horaSeleccionada) {
       toast.error("Debe seleccionar fecha y hora");
@@ -223,13 +218,8 @@ export function ConfirmarCitaDialog({
 
     try {
       setConfirmando(true);
-      const fechaFormateada = fechaSeleccionada.toISOString().split("T")[0];
+      const fechaFormateada = aFechaISO(fechaSeleccionada);
 
-      console.log("Llamando API confirmarCita con:", {
-        id_cita: cita.id_cita,
-        fecha_cita: fechaFormateada,
-        hora_cita: horaSeleccionada,
-      });
 
       const citaConfirmada = await confirmarCita(
         cita.id_cita,
@@ -237,14 +227,13 @@ export function ConfirmarCitaDialog({
         horaSeleccionada
       );
 
-      console.log("Cita confirmada:", citaConfirmada);
       // Fusionar con la cita original para conservar nombres y datos derivados
       onConfirmar({ ...cita, ...citaConfirmada });
       toast.success("Cita confirmada exitosamente");
       onOpenChange(false);
     } catch (error) {
       console.error("Error al confirmar cita:", error);
-      toast.error("No se pudo confirmar la cita");
+      toast.error(mensajeDeError(error, "No se pudo confirmar la cita"));
     } finally {
       setConfirmando(false);
     }
@@ -333,7 +322,6 @@ export function ConfirmarCitaDialog({
                 {Array.from(
                   new Set(
                     disponibilidadMedico
-                      .filter((d) => d.id_medico === cita.id_medico)
                       .map((d) => d.dia_semana)
                   )
                 ).map((dia) => (

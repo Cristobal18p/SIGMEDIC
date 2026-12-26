@@ -4,18 +4,22 @@ import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
 import { Label } from "../ui/label";
 import { Badge } from "../ui/badge";
+import { MostrarMas } from "../MostrarMas";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "../ui/dialog";
 import { CitaDetalle, HistorialConsulta } from "../../types/cita";
 import { Edit, FileText, Plus, ClipboardList, Inbox } from "lucide-react";
 import { toast } from "sonner";
+import { mensajeDeError } from "../../services/api";
+import { aFechaISO } from "../../utils/fechas";
 import { crearHistorial, actualizarHistorial } from "../../services/historial";
+
+const CITAS_POR_PAGINA = 10;
 
 interface HistorialPacientesProps {
   citas: CitaDetalle[];
@@ -31,6 +35,7 @@ export function HistorialPacientes({
   onActualizarHistorial,
 }: HistorialPacientesProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [visibles, setVisibles] = useState(CITAS_POR_PAGINA);
   const [citaSeleccionada, setCitaSeleccionada] = useState<CitaDetalle | null>(
     null
   );
@@ -43,8 +48,15 @@ export function HistorialPacientes({
   const [historialEditando, setHistorialEditando] =
     useState<HistorialConsulta | null>(null);
 
-  const hoy = new Date().toISOString().split("T")[0];
-  const citasAtendidas = citas.filter((c) => c.estado_cita === "atendida");
+  const hoy = aFechaISO(new Date());
+  // De la más reciente a la más antigua (fecha y hora en formato ordenable)
+  const citasAtendidas = citas
+    .filter((c) => c.estado_cita === "atendida")
+    .sort((a, b) =>
+      `${b.fecha_cita} ${b.hora_cita}`.localeCompare(
+        `${a.fecha_cita} ${a.hora_cita}`
+      )
+    );
 
   // Mostrar botón solo si la cita fue atendida hoy o ya tiene historial
   const puedeGestionarHistorial = (
@@ -102,7 +114,7 @@ export function HistorialPacientes({
       setFormData({ sintomas: "", diagnostico: "", tratamiento: "" });
     } catch (error) {
       console.error("Error en historial:", error);
-      toast.error("No se pudo guardar el historial");
+      toast.error(mensajeDeError(error, "No se pudo guardar el historial"));
     }
   };
 
@@ -127,7 +139,7 @@ export function HistorialPacientes({
           </div>
         ) : (
           <div className="space-y-4">
-            {citasAtendidas.map((cita) => {
+            {citasAtendidas.slice(0, visibles).map((cita) => {
               const tieneHistorial = historial.some(
                 (h) => h.id_cita === cita.id_cita
               );
@@ -165,107 +177,111 @@ export function HistorialPacientes({
                     </div>
 
                     {puedeGestionarHistorial(cita, tieneHistorial) && (
-                      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                        <DialogTrigger asChild>
-                          <Button
-                            size="sm"
-                            variant={tieneHistorial ? "outline" : "default"}
-                            className="gap-2"
-                            onClick={() => abrirDialogo(cita)}
-                          >
-                            {tieneHistorial ? (
-                              <>
-                                <Edit className="w-4 h-4" /> Editar Historial
-                              </>
-                            ) : (
-                              <>
-                                <Plus className="w-4 h-4" /> Registrar Historial
-                              </>
-                            )}
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-2xl">
-                          <DialogHeader>
-                            <DialogTitle>
-                              {editando ? "Editar" : "Registrar"} Historial de
-                              Consulta
-                            </DialogTitle>
-                            <DialogDescription>
-                              Paciente: {citaSeleccionada?.paciente_nombre} |{" "}
-                              {citaSeleccionada?.numero_seguimiento}
-                            </DialogDescription>
-                          </DialogHeader>
-                          <form onSubmit={handleSubmit} className="space-y-4">
-                            <div className="space-y-2">
-                              <Label htmlFor="sintomas">Síntomas</Label>
-                              <Textarea
-                                id="sintomas"
-                                placeholder="Describa los síntomas del paciente..."
-                                value={formData.sintomas}
-                                onChange={(e) =>
-                                  setFormData({
-                                    ...formData,
-                                    sintomas: e.target.value,
-                                  })
-                                }
-                                rows={3}
-                                required
-                              />
-                            </div>
-                            <div className="space-y-2">
-                              <Label htmlFor="diagnostico">Diagnóstico</Label>
-                              <Textarea
-                                id="diagnostico"
-                                placeholder="Ingrese el diagnóstico..."
-                                value={formData.diagnostico}
-                                onChange={(e) =>
-                                  setFormData({
-                                    ...formData,
-                                    diagnostico: e.target.value,
-                                  })
-                                }
-                                rows={3}
-                                required
-                              />
-                            </div>
-                            <div className="space-y-2">
-                              <Label htmlFor="tratamiento">Tratamiento</Label>
-                              <Textarea
-                                id="tratamiento"
-                                placeholder="Indique el tratamiento recomendado..."
-                                value={formData.tratamiento}
-                                onChange={(e) =>
-                                  setFormData({
-                                    ...formData,
-                                    tratamiento: e.target.value,
-                                  })
-                                }
-                                rows={3}
-                                required
-                              />
-                            </div>
-                            <div className="flex justify-end gap-2">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setDialogOpen(false)}
-                              >
-                                Cancelar
-                              </Button>
-                              <Button type="submit">
-                                {editando ? "Actualizar" : "Guardar"} Historial
-                              </Button>
-                            </div>
-                          </form>
-                        </DialogContent>
-                      </Dialog>
+                      <Button
+                        size="sm"
+                        variant={tieneHistorial ? "outline" : "default"}
+                        className="gap-2"
+                        onClick={() => abrirDialogo(cita)}
+                      >
+                        {tieneHistorial ? (
+                          <>
+                            <Edit className="w-4 h-4" /> Editar Historial
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="w-4 h-4" /> Registrar Historial
+                          </>
+                        )}
+                      </Button>
                     )}
                   </div>
                 </div>
               );
             })}
+            <MostrarMas
+              total={citasAtendidas.length}
+              visibles={visibles}
+              onMostrar={() => setVisibles((v) => v + CITAS_POR_PAGINA)}
+            />
           </div>
         )}
+
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>
+                {editando ? "Editar" : "Registrar"} Historial de
+                Consulta
+              </DialogTitle>
+              <DialogDescription>
+                Paciente: {citaSeleccionada?.paciente_nombre} |{" "}
+                {citaSeleccionada?.numero_seguimiento}
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="sintomas">Síntomas</Label>
+                <Textarea
+                  id="sintomas"
+                  placeholder="Describa los síntomas del paciente..."
+                  value={formData.sintomas}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      sintomas: e.target.value,
+                    })
+                  }
+                  rows={3}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="diagnostico">Diagnóstico</Label>
+                <Textarea
+                  id="diagnostico"
+                  placeholder="Ingrese el diagnóstico..."
+                  value={formData.diagnostico}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      diagnostico: e.target.value,
+                    })
+                  }
+                  rows={3}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="tratamiento">Tratamiento</Label>
+                <Textarea
+                  id="tratamiento"
+                  placeholder="Indique el tratamiento recomendado..."
+                  value={formData.tratamiento}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      tratamiento: e.target.value,
+                    })
+                  }
+                  rows={3}
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setDialogOpen(false)}
+                >
+                  Cancelar
+                </Button>
+                <Button type="submit">
+                  {editando ? "Actualizar" : "Guardar"} Historial
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
       </CardContent>
     </Card>
   );

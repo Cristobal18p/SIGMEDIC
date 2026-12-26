@@ -19,6 +19,10 @@ interface DatosReporte {
   }>;
 }
 
+// Los nombres los escriben los usuarios: sin escapar, podrían inyectar HTML
+const escapar = (texto?: string) =>
+  (texto || 'N/A').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 export function generarReporteHTML(datos: DatosReporte): string {
   const fecha = new Date().toLocaleDateString('es-PA', {
     weekday: 'long',
@@ -327,8 +331,8 @@ export function generarReporteHTML(datos: DatosReporte): string {
         const efectividad = item.total > 0 ? Math.round((item.atendidas / item.total) * 100) : 0;
         return `
               <tr>
-                <td><strong>${item.medico}</strong></td>
-                <td>${item.especialidad}</td>
+                <td><strong>${escapar(item.medico)}</strong></td>
+                <td>${escapar(item.especialidad)}</td>
                 <td>${item.total}</td>
                 <td>${item.atendidas}</td>
                 <td>${item.pendientes}</td>
@@ -357,8 +361,8 @@ export function generarReporteHTML(datos: DatosReporte): string {
       .sort((a, b) => b.horasSemanales - a.horasSemanales)
       .map(item => `
             <tr>
-              <td><strong>${item.medico}</strong></td>
-              <td>${item.especialidad}</td>
+              <td><strong>${escapar(item.medico)}</strong></td>
+              <td>${escapar(item.especialidad)}</td>
               <td>${item.diasDisponibles} días</td>
               <td>${item.horasSemanales} horas</td>
             </tr>
@@ -383,8 +387,7 @@ export function generarReporteHTML(datos: DatosReporte): string {
       </thead>
       <tbody>
         ${datos.citas
-      .slice(-10)
-      .reverse()
+      .slice(0, 10)
       .map(cita => {
         const estadoBadgeClass =
           cita.estado_cita === 'pendiente' ? 'badge-pendiente' :
@@ -393,9 +396,9 @@ export function generarReporteHTML(datos: DatosReporte): string {
 
         return `
               <tr>
-                <td>${cita.numero_seguimiento}</td>
-                <td>${cita.paciente_nombre || 'N/A'}</td>
-                <td>${cita.medico_nombre || 'N/A'}</td>
+                <td>${escapar(cita.numero_seguimiento)}</td>
+                <td>${escapar(cita.paciente_nombre)}</td>
+                <td>${escapar(cita.medico_nombre)}</td>
                 <td>${cita.fecha_cita ? cita.fecha_cita.split('-').reverse().join('/') : 'Pendiente'}</td>
                 <td>${cita.tipo_cita === 'nueva' ? 'Nueva' : 'Control'}</td>
                 <td><span class="badge ${estadoBadgeClass}">${cita.estado_cita === 'pendiente' ? 'Pendiente' :

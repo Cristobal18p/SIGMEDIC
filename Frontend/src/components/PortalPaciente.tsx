@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Button } from "./ui/button";
 import { LogIn } from "lucide-react";
-import { Paciente } from "../types/paciente";
-import { Cita, CitaDetalle } from "../types/cita";
-import { validarPaciente } from "../services/pacientes";
+import { PacientePortal } from "../types/paciente";
+import { CitaDetalle } from "../types/cita";
+import { toast } from "sonner";
+import { ApiError, mensajeDeError } from "../services/api";
 import {
-  createCitaRecepcion as createCita,
+  solicitarCita,
   getCitaPorSeguimiento,
-  cancelarCita,
+  cancelarCitaPaciente,
 } from "../services/citas";
 
 import { ValidacionIdentidad } from "./portal-paciente/ValidacionIdentidad";
@@ -26,50 +27,34 @@ type View = "validacion" | "solicitud" | "confirmacion" | "consulta";
 
 export function PortalPaciente({ onAccessClinica }: PortalPacienteProps) {
   const [currentView, setCurrentView] = useState<View>("validacion");
-  const [pacienteActual, setPacienteActual] = useState<Paciente | null>(null);
+  const [pacienteActual, setPacienteActual] = useState<PacientePortal | null>(null);
   const [citaCreada, setCitaCreada] = useState<string | null>(null);
 
-  const handleValidacionExitosa = async (
-    cedula: string,
-    fecha_nacimiento: string
-  ) => {
-    try {
-      const respuesta = await validarPaciente({ cedula, fecha_nacimiento });
-      if (respuesta.existe && respuesta.paciente) {
-        setPacienteActual(respuesta.paciente);
-        setCurrentView("solicitud");
-      } else {
-        // aquí podrías mostrar formulario de registro de paciente
-      }
-    } catch (err) {
-      console.error("Error al validar paciente", err);
-    }
+  const handleValidacionExitosa = (paciente: PacientePortal) => {
+    setPacienteActual(paciente);
+    setCurrentView("solicitud");
   };
 
   const handleSolicitarCita = async (data: SolicitudCitaData) => {
-    if (!pacienteActual) return;
-
-    const citaData = {
-      id_paciente: pacienteActual.id_paciente,
-      id_medico: data.medicoSeleccionado,
-      fecha_solicitud: new Date().toISOString().split("T")[0],
-      preferencia_turno: data.preferenciaTurno,
-      tipo_cita: data.tipoCita,
-      tipo_solicitud: "web",
-      creado_por: "paciente",
-    };
-
     try {
-      const nuevaCita = await createCita(citaData);
+      const nuevaCita = await solicitarCita({
+        id_medico: data.medicoSeleccionado,
+        preferencia_turno: data.preferenciaTurno,
+        tipo_cita: data.tipoCita,
+      });
       setCitaCreada(nuevaCita.numero_seguimiento);
       setCurrentView("confirmacion");
     } catch (err) {
-      console.error("Error al crear cita", err);
+      toast.error(mensajeDeError(err, "No se pudo solicitar la cita"));
+      // La sesión del portal dura 30 minutos
+      if (err instanceof ApiError && err.status === 401) {
+        handleVolverAValidacion();
+      }
     }
   };
 
   const handleCancelarCita = async (numero_seguimiento: string) => {
-    await cancelarCita(numero_seguimiento, "paciente");
+    await cancelarCitaPaciente(numero_seguimiento);
   };
 
   const handleBuscarCita = async (
@@ -77,7 +62,10 @@ export function PortalPaciente({ onAccessClinica }: PortalPacienteProps) {
   ): Promise<CitaDetalle | null> => {
     try {
       return await getCitaPorSeguimiento(numeroSeguimiento);
-    } catch {
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 404)) {
+        toast.error(mensajeDeError(err, "No se pudo consultar la cita"));
+      }
       return null;
     }
   };
@@ -119,7 +107,7 @@ export function PortalPaciente({ onAccessClinica }: PortalPacienteProps) {
             <div className="flex justify-center mb-3">
               <img
                 src="/logo-clinica.svg"
-                alt="Logo Clínica San Carlos Osorio"
+                alt="Logo Clínica Santana"
                 className="h-12 w-12"
               />
             </div>

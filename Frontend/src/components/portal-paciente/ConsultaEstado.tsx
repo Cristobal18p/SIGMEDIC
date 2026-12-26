@@ -16,6 +16,8 @@ import {
   AlertDialogTrigger,
 } from "../ui/alert-dialog";
 import { Search } from "lucide-react";
+import { toast } from "sonner";
+import { mensajeDeError } from "../../services/api";
 import { CitaDetalle } from "../../types/cita";
 
 interface ConsultaEstadoProps {
@@ -45,7 +47,12 @@ export function ConsultaEstado({ onBuscar, onCancelar }: ConsultaEstadoProps) {
     if (!citaConsultada) return;
 
     if (citaConsultada.estado_cita === "pendiente") {
-      await onCancelar(citaConsultada.numero_seguimiento);
+      try {
+        await onCancelar(citaConsultada.numero_seguimiento);
+      } catch (error) {
+        toast.error(mensajeDeError(error, "No se pudo cancelar la cita"));
+        return;
+      }
 
       setCitaConsultada({
         ...citaConsultada,
@@ -74,7 +81,7 @@ export function ConsultaEstado({ onBuscar, onCancelar }: ConsultaEstadoProps) {
           <div className="flex gap-2">
             <Input
               id="seguimiento"
-              placeholder="Ej: SEG-2025-001"
+              placeholder="Ej: SEG-2026-K7QF2M9X"
               value={numeroSeguimiento}
               onChange={(e) => setNumeroSeguimiento(e.target.value)}
             />
@@ -164,12 +171,10 @@ export function ConsultaEstado({ onBuscar, onCancelar }: ConsultaEstadoProps) {
 
                     <div className="flex justify-between items-center pb-2 border-b">
                       <span className="text-sm text-gray-600 font-medium">
-                        Hora y Turno:
+                        Hora:
                       </span>
                       <span className="text-sm font-semibold">
-                        {citaConsultada.hora_cita
-                          ? `${citaConsultada.hora_cita} ${citaConsultada.preferencia_turno}`
-                          : "N/A"}
+                        {citaConsultada.hora_cita || "N/A"}
                       </span>
                     </div>
 
@@ -202,8 +207,8 @@ export function ConsultaEstado({ onBuscar, onCancelar }: ConsultaEstadoProps) {
                   <Alert className="bg-yellow-50 border-yellow-200">
                     <AlertDescription className="text-sm text-yellow-800">
                       Su cita está en proceso de revisión. La fecha, hora y
-                      médico serán asignados próximamente. Recibirá una
-                      notificación cuando su cita sea confirmada.
+                      médico serán asignados próximamente. Consulte aquí el estado con su
+                      número de seguimiento.
                     </AlertDescription>
                   </Alert>
                 )}

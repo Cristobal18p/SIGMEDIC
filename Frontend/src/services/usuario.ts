@@ -1,87 +1,32 @@
-import { API_URL } from "../config";
-import { Login, LoginResponse } from "../types/login";
+import { api, apiPersonal } from "./api";
+import { LoginResponse } from "../types/login";
 import { Usuario, CrearUsuario, ActualizarUsuario } from "../types/usuario";
 
-// Login - retorna datos de autenticación
-export async function loginUsuario(
-  nombre_usuario: string,
-  contrasena: string
-): Promise<LoginResponse> {
-  const res = await fetch(`${API_URL}/api/auth/login`, {
+export const loginUsuario = (nombre_usuario: string, contrasena: string) =>
+  api<LoginResponse>("/auth/login", {
     method: "POST",
-    credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    body: JSON.stringify({ nombre_usuario, contrasena }),
+    body: { nombre_usuario, contrasena },
   });
 
-  if (!res.ok) {
-    const error = await res.json();
-    throw new Error(error.message || "Error al iniciar sesión");
-  }
+export const logoutUsuario = () => api("/auth/logout", { method: "POST" });
 
-  return res.json();
-}
+export const getUsuarios = () => apiPersonal<Usuario[]>("/usuarios");
 
-// Obtener lista de usuarios (para dashboard administrador)
-export async function getUsuarios(): Promise<Usuario[]> {
-  const res = await fetch(`${API_URL}/api/usuarios`, {
-    method: "GET",
-    credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-  });
-
-  if (!res.ok) {
-    const error = await res.json().catch(() => ({}));
-    throw new Error(error.message || "Error al obtener usuarios");
-  }
-
-  return res.json();
-}
-
-// Crear usuario
-export async function createUsuario(
-  data: CrearUsuario
-): Promise<{ usuario?: Usuario } & Usuario> {
-  const res = await fetch(`${API_URL}/api/usuarios`, {
+export const createUsuario = async (data: CrearUsuario) => {
+  const { usuario } = await apiPersonal<{ usuario: Usuario }>("/usuarios", {
     method: "POST",
-    credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    body: JSON.stringify(data),
+    body: data,
   });
+  return usuario;
+};
 
-  if (!res.ok) {
-    const error = await res.json().catch(() => ({}));
-    throw new Error(error.message || "Error al crear usuario");
-  }
-
-  return res.json();
-}
-
-// Actualizar usuario
-export async function updateUsuario(
+export const updateUsuario = async (
   id_usuario: string,
   data: ActualizarUsuario
-): Promise<Usuario> {
-  const res = await fetch(`${API_URL}/api/usuarios/${id_usuario}`, {
-    method: "PUT",
-    credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    body: JSON.stringify(data),
-  });
-
-  if (!res.ok) {
-    const error = await res.json().catch(() => ({}));
-    throw new Error(error.message || "Error al actualizar usuario");
-  }
-
-  const response = await res.json();
-  return response.usuario || response;
-}
+) => {
+  const { usuario } = await apiPersonal<{ usuario: Usuario }>(
+    `/usuarios/${id_usuario}`,
+    { method: "PUT", body: data }
+  );
+  return usuario;
+};

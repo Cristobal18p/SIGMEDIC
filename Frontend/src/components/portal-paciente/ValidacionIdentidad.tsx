@@ -11,9 +11,12 @@ import {
 } from "../ui/select";
 import { Alert, AlertDescription } from "../ui/alert";
 import { validarPaciente } from "../../services/pacientes";
+import { useModoDemo } from "../../utils/useModoDemo";
+import { mensajeDeError } from "../../services/api";
+import { PacientePortal } from "../../types/paciente";
 
 interface ValidacionIdentidadProps {
-  onValidacionExitosa: (cedula: string, fecha_nacimiento: string) => void;
+  onValidacionExitosa: (paciente: PacientePortal) => void;
 }
 
 export function ValidacionIdentidad({
@@ -24,6 +27,7 @@ export function ValidacionIdentidad({
   const [mes, setMes] = useState("");
   const [anio, setAnio] = useState("");
   const [errorValidacion, setErrorValidacion] = useState("");
+  const demo = useModoDemo();
 
   const handleValidacion = async () => {
     setErrorValidacion("");
@@ -36,15 +40,9 @@ export function ValidacionIdentidad({
     const fecha_nacimiento = `${anio}-${mes}-${dia}`; // formato YYYY-MM-DD
 
     try {
-      const respuesta = await validarPaciente({ cedula, fecha_nacimiento });
-      if (respuesta.existe) {
-        // Paciente encontrado → notificar al padre
-        onValidacionExitosa(cedula, fecha_nacimiento);
-      } else {
-        setErrorValidacion("Paciente no encontrado");
-      }
+      onValidacionExitosa(await validarPaciente({ cedula, fecha_nacimiento }));
     } catch (err) {
-      setErrorValidacion("Error al validar paciente");
+      setErrorValidacion(mensajeDeError(err, "Error al validar paciente"));
     }
   };
   return (
@@ -58,6 +56,27 @@ export function ValidacionIdentidad({
         </p>
       </div>
 
+      {demo && (
+        <div className="p-3 rounded-lg bg-blue-50">
+          <p className="text-sm text-gray-600 mb-2">
+            Versión de demostración con datos ficticios.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setCedula("8-000-001");
+              setDia("12");
+              setMes("03");
+              setAnio("1995");
+            }}
+          >
+            Usar paciente de prueba
+          </Button>
+        </div>
+      )}
+
       <div className="space-y-4">
         <div>
           <Label htmlFor="cedula">Cédula de Identidad</Label>
@@ -68,7 +87,7 @@ export function ValidacionIdentidad({
             value={cedula}
             onChange={(e) => {
               const value = e.target.value;
-              if (/^[0-9-]*$/.test(value)) {
+              if (/^[0-9A-Za-z-]*$/.test(value)) {
                 setCedula(value);
               }
             }}

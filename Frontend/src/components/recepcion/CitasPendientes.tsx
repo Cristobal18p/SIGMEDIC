@@ -13,7 +13,8 @@ import { toast } from "sonner";
 import { ConfirmarCitaDialog } from "./ConfirmarCitaDialog";
 
 import { CitaDetalle } from "../../types/cita";
-import { cancelarCita as cancelarCitaAPI } from "../../services/citas"; // ajusta la ruta si es diferente
+import { cancelarCita as cancelarCitaAPI } from "../../services/citas";
+import { mensajeDeError } from "../../services/api";
 
 interface CitasPendientesProps {
   citas: CitaDetalle[];
@@ -54,9 +55,7 @@ export function CitasPendientes({
 
   const cancelarCita = async (cita: CitaDetalle) => {
     try {
-      console.log("Cancelando cita:", cita.numero_seguimiento);
-
-      await cancelarCitaAPI(cita.numero_seguimiento, "recepcion");
+      await cancelarCitaAPI(cita.numero_seguimiento);
 
       // Actualizar el estado local inmediatamente
       const citasActualizadas = citasLocales.map((c) =>
@@ -73,7 +72,7 @@ export function CitasPendientes({
       toast.success("Cita cancelada correctamente");
     } catch (error) {
       console.error("Error completo al cancelar la cita:", error);
-      toast.error("No se pudo cancelar la cita");
+      toast.error(mensajeDeError(error, "No se pudo cancelar la cita"));
     }
   };
 
@@ -118,7 +117,7 @@ export function CitasPendientes({
                         <span className="text-gray-600">
                           Fecha de Solicitud:
                         </span>{" "}
-                        {cita.fecha_solicitud}
+                        {cita.fecha_solicitud.split("-").reverse().join("/")}
                       </p>
                       <p>
                         <span className="text-gray-600">Paciente:</span>{" "}

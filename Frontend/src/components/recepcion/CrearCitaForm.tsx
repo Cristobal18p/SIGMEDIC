@@ -26,7 +26,9 @@ import {
   getDisponibilidadMedico,
   getEspecialidades,
 } from "../../services/medicos";
-import { getCitas, createCitaRecepcion } from "../../services/citas";
+import { createCitaRecepcion } from "../../services/citas";
+import { mensajeDeError } from "../../services/api";
+import { aFechaISO } from "../../utils/fechas";
 
 import { BuscadorPaciente } from "./crear-cita/BuscadorPaciente";
 import { SelectorEspecialidad } from "./crear-cita/SelectorEspecialidad";
@@ -42,11 +44,6 @@ interface CrearCitaFormProps {
   especialidades: Especialidad[];
   citasExistentes: CitaDetalle[];
   onNuevaCita: (cita: CitaDetalle) => void;
-}
-
-function obtenerTurno(hora: string): "AM" | "PM" {
-  const [hh] = hora.split(":").map(Number);
-  return hh < 12 ? "AM" : "PM";
 }
 
 function formatearHora(hora: string): string {
@@ -139,7 +136,7 @@ export function CrearCitaForm({
     if (date) {
       setFormData({
         ...formData,
-        fecha_cita: date.toISOString().split("T")[0],
+        fecha_cita: aFechaISO(date),
         hora_cita: "",
       });
     }
@@ -148,11 +145,8 @@ export function CrearCitaForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    console.log("Iniciamos el envento en boton de crear cita");
 
     if (!formData.fecha_cita || !formData.hora_cita) {
-      console.log("Fecha:", formData.fecha_cita);
-      console.log("Hora:", formData.hora_cita);
 
       toast.error("Debe seleccionar fecha y hora");
       return;
@@ -173,40 +167,15 @@ export function CrearCitaForm({
       return;
     }
 
-    const nuevaCita = {
-      id_paciente: formData.id_paciente,
-      fecha_solicitud: new Date().toISOString().split("T")[0],
-      id_medico: formData.id_medico,
-      tipo_cita: formData.tipo_cita,
-      preferencia_turno: obtenerTurno(formData.hora_cita),
-      tipo_solicitud: "presencial" as const,
-      fecha_cita: formData.fecha_cita,
-      hora_cita: formData.hora_cita,
-      creado_por: "recepcion" as const,
-    };
-
     try {
-      const citaCreada = await createCitaRecepcion(nuevaCita);
-
-      // Fusionar campos faltantes para la UI inmediatamente
-      const citaDetallada: CitaDetalle = {
-        id_cita: String(citaCreada.id_cita ?? ""),
-        numero_seguimiento: String(citaCreada.numero_seguimiento ?? ""),
-        estado_cita: "confirmada",
+      const citaCreada = await createCitaRecepcion({
+        id_paciente: formData.id_paciente,
+        id_medico: formData.id_medico,
         tipo_cita: formData.tipo_cita,
-        paciente_nombre: `${paciente.nombre} ${paciente.apellido}`,
-        medico_nombre: medico.nombre_completo ?? "",
-        especialidad: especialidad.nombre_especialidad ?? "",
-        fecha_solicitud: nuevaCita.fecha_solicitud,
         fecha_cita: formData.fecha_cita,
         hora_cita: formData.hora_cita,
-        preferencia_turno: obtenerTurno(formData.hora_cita),
-        tipo_solicitud: "presencial",
-        fecha_confirmacion: new Date().toISOString().split("T")[0],
-        id_medico: String(formData.id_medico),
-      };
-
-      onNuevaCita(citaDetallada);
+      });
+      onNuevaCita(citaCreada);
 
       // Guardar datos para el diálogo de confirmación
       setCitaCreada(citaCreada);
@@ -233,7 +202,7 @@ export function CrearCitaForm({
       setFechaSeleccionada(undefined);
     } catch (error) {
       console.error("Error al crear cita:", error);
-      toast.error("No se pudo crear la cita. Intente nuevamente.");
+      toast.error(mensajeDeError(error, "No se pudo crear la cita"));
     }
   };
 

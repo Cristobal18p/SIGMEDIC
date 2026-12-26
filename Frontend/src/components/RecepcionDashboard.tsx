@@ -18,6 +18,8 @@ import { CitasPendientes } from "./recepcion/CitasPendientes";
 
 import { CitaDetalle } from "../types/cita";
 import { Paciente } from "../types/paciente";
+import { toast } from "sonner";
+import { mensajeDeError } from "../services/api";
 import { getCitas } from "../services/citas";
 import { getPacientes } from "../services/pacientes";
 import { getMedicos, getEspecialidades } from "../services/medicos";
@@ -57,6 +59,7 @@ export function RecepcionDashboard({
       setEspecialidades(especialidadesData);
     } catch (error) {
       console.error("Error al cargar datos:", error);
+      toast.error(mensajeDeError(error, "No se pudieron cargar los datos"));
     }
   };
 
@@ -116,7 +119,7 @@ export function RecepcionDashboard({
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Tabs defaultValue="citas-dia" className="space-y-6">
-          <TabsList className="grid grid-cols-2 lg:grid-cols-5 w-full">
+          <TabsList className="grid grid-cols-2 lg:grid-cols-5 w-full h-auto">
             <TabsTrigger value="citas-dia" className="flex items-center gap-2">
               <Clock className="w-4 h-4" />
               Citas del Día

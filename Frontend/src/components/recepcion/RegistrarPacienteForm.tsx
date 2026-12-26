@@ -21,6 +21,8 @@ import {
 import { UserPlus, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { crearPaciente } from "../../services/pacientes";
+import { mensajeDeError } from "../../services/api";
+import { aFechaISO } from "../../utils/fechas";
 import { CreatePaciente, Paciente } from "../../types/paciente";
 
 interface RegistrarPacienteFormProps {
@@ -73,22 +75,8 @@ export function RegistrarPacienteForm({
       });
     } catch (error) {
       console.error(error);
-      if (error instanceof Error) {
-        toast.error(error.message || "No se pudo registrar el paciente");
-      } else {
-        toast.error("No se pudo registrar el paciente");
-      }
+      toast.error(mensajeDeError(error, "No se pudo registrar el paciente"));
     }
-
-    // Reset form
-    setFormData({
-      nombre: "",
-      apellido: "",
-      cedula: "",
-      fecha_nacimiento: "",
-      telefono: "",
-      email: "",
-    });
   };
 
   return (
@@ -143,7 +131,7 @@ export function RegistrarPacienteForm({
                 <Input
                   id="cedula"
                   type="text"
-                  placeholder="Ingrese la cédula"
+                  placeholder="8-123-456"
                   value={formData.cedula}
                   onChange={(e) =>
                     setFormData({ ...formData, cedula: e.target.value })
@@ -165,7 +153,7 @@ export function RegistrarPacienteForm({
                       fecha_nacimiento: e.target.value,
                     })
                   }
-                  max={new Date().toISOString().split("T")[0]}
+                  max={aFechaISO(new Date())}
                   required
                 />
               </div>
@@ -246,7 +234,7 @@ export function RegistrarPacienteForm({
                       </span>
                       <span className="text-gray-900">
                         {new Date(
-                          pacienteRegistrado.fecha_nacimiento
+                          `${pacienteRegistrado.fecha_nacimiento}T00:00:00`
                         ).toLocaleDateString("es-ES", {
                           year: "numeric",
                           month: "long",
