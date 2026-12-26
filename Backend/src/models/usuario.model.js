@@ -1,115 +1,68 @@
-import pool from "../config/db.js";
+import db from "../config/db.js";
+
+// Nunca incluir password_hash en lo que se devuelve
+const CAMPOS = `
+  id_usuario, nombre_usuario, nombre, apellido,
+  nombre || ' ' || apellido AS nombre_completo, rol, estado`;
 
 export const getAllUsuarios = async () => {
-  const result = await pool.query(`
-    SELECT 
-      id_usuario,
-      nombre_usuario,
-      nombre,
-      apellido,
-      rol,
-      estado
-    FROM usuario_sistema
-    ORDER BY id_usuario;
-  `);
-
-  return result.rows.map((u) => ({
-    id_usuario: u.id_usuario,
-    nombre_usuario: u.nombre_usuario,
-    nombre: u.nombre,
-    apellido: u.apellido,
-    nombre_completo: `${u.nombre} ${u.apellido}`,
-    rol: u.rol,
-    estado: u.estado,
-  }));
+  const result = await db.query(
+    `SELECT ${CAMPOS} FROM usuario_sistema ORDER BY id_usuario`
+  );
+  return result.rows;
 };
 
 export const getUsuarioById = async (id) => {
-  const result = await pool.query(
-    `SELECT * FROM usuario_sistema WHERE id_usuario = $1`,
+  const result = await db.query(
+    `SELECT ${CAMPOS} FROM usuario_sistema WHERE id_usuario = $1`,
     [id]
   );
-
-  if (!result.rows[0]) return null;
-
-  const u = result.rows[0];
-
-  return {
-    id_usuario: u.id_usuario,
-    nombre_usuario: u.nombre_usuario,
-    nombre: u.nombre,
-    apellido: u.apellido,
-    rol: u.rol,
-    estado: u.estado,
-  };
+  return result.rows[0] || null;
 };
 
 export const createUsuario = async (data) => {
-  const { nombre_usuario, nombre, apellido, contrasena, rol, estado } = data;
-
-  const result = await pool.query(
+  const result = await db.query(
     `INSERT INTO usuario_sistema
-      (nombre_usuario, nombre, apellido, password_hash, rol, estado)
+       (nombre_usuario, nombre, apellido, password_hash, rol, estado)
      VALUES ($1, $2, $3, $4, $5, $6)
-     RETURNING *;`,
-    [nombre_usuario, nombre, apellido, contrasena, rol, estado]
+     RETURNING ${CAMPOS}`,
+    [
+      data.nombre_usuario,
+      data.nombre,
+      data.apellido,
+      data.password_hash,
+      data.rol,
+      data.estado,
+    ]
   );
-
-  return {
-    message: "Usuario creado correctamente",
-    usuario: result.rows[0],
-  };
+  return result.rows[0];
 };
 
-// ACTUALIZAR USUARIO
-
+// password_hash es opcional: si no llega, se conserva el actual
 export const updateUsuario = async (id, data) => {
-  const { nombre_usuario, nombre, apellido, contrasena, rol, estado } = data;
-
-  // Si se proporciona contraseña, actualizar todo incluyendo password
-  if (contrasena) {
-    const result = await pool.query(
-      `UPDATE usuario_sistema
-       SET nombre_usuario = $1,
-           nombre = $2,
-           apellido = $3,
-           password_hash = $4,
-           rol = $5,
-           estado = $6
-       WHERE id_usuario = $7
-       RETURNING *;`,
-      [nombre_usuario, nombre, apellido, contrasena, rol, estado, id]
-    );
-
-    return {
-      message: "Usuario actualizado correctamente",
-      usuario: result.rows[0],
-    };
-  } else {
-    // Si NO se proporciona contraseña, actualizar sin tocar password
-    const result = await pool.query(
-      `UPDATE usuario_sistema
-       SET nombre_usuario = $1,
-           nombre = $2,
-           apellido = $3,
-           rol = $4,
-           estado = $5
-       WHERE id_usuario = $6
-       RETURNING *;`,
-      [nombre_usuario, nombre, apellido, rol, estado, id]
-    );
-
-    return {
-      message: "Usuario actualizado correctamente",
-      usuario: result.rows[0],
-    };
-  }
+  const result = await db.query(
+    `UPDATE usuario_sistema
+     SET nombre_usuario = $2, nombre = $3, apellido = $4, rol = $5,
+         estado = $6, password_hash = COALESCE($7, password_hash)
+     WHERE id_usuario = $1
+     RETURNING ${CAMPOS}`,
+    [
+      id,
+      data.nombre_usuario,
+      data.nombre,
+      data.apellido,
+      data.rol,
+      data.estado,
+      data.password_hash ?? null,
+    ]
+  );
+  return result.rows[0] || null;
 };
-
-// ELIMINAR USUARIO
 
 export const deleteUsuario = async (id) => {
-  await pool.query(`DELETE FROM usuario_sistema WHERE id_usuario = $1`, [id]);
-
-  return { message: "Usuario eliminado correctamente" };
+  const result = await db.query(
+    `DELETE FROM usuario_sistema WHERE id_usuario = $1 RETURNING id_usuario`,
+    [id]
+  );
+  return result.rows[0] || null;
 };

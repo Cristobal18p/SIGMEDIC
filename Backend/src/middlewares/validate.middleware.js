@@ -1,22 +1,18 @@
+import { AppError } from "../utils/errores.js";
+
+// Valida body y params, y los reemplaza por los datos ya convertidos: los
+// campos que el esquema no declara se descartan.
 export const validate = (schema) => (req, res, next) => {
-  try {
-    schema.parse({
-      body: req.body,
-      query: req.query,
-      params: req.params,
-    });
-    next();
-  } catch (err) {
-    // Si Zod detecta un error de validación, formateamos los detalles
-    const errorMessages = err.errors.map((e) => ({
-      path: e.path.join('.'),
+  const resultado = schema.safeParse({ body: req.body, params: req.params });
+
+  if (!resultado.success) {
+    const detalles = resultado.error.issues.map((e) => ({
+      path: e.path.join("."),
       message: e.message,
     }));
-    
-    // Pasamos el error al manejador global
-    const customError = new Error("Datos de entrada inválidos");
-    customError.statusCode = 400;
-    customError.details = errorMessages;
-    next(customError);
+    throw new AppError(400, detalles[0].message, detalles);
   }
+
+  Object.assign(req, resultado.data);
+  next();
 };

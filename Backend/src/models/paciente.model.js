@@ -1,4 +1,4 @@
-import pool from '../config/db.js';
+import db from '../config/db.js';
 
 export const crearPaciente = async ({
   nombre,
@@ -8,7 +8,7 @@ export const crearPaciente = async ({
   telefono,
   email
 }) => {
-  const result = await pool.query(
+  const result = await db.query(
     `INSERT INTO pacientes (
       nombre, apellido, cedula, fecha_nacimiento, telefono, email
     ) VALUES ($1, $2, $3, $4, $5, $6)
@@ -20,7 +20,7 @@ export const crearPaciente = async ({
 };
 
 export const validarPaciente = async (cedula, fecha_nacimiento) => {
-  const result = await pool.query(
+  const result = await db.query(
     "SELECT * FROM pacientes WHERE cedula = $1 AND fecha_nacimiento = $2",
     [cedula, fecha_nacimiento]
   );
@@ -28,12 +28,12 @@ export const validarPaciente = async (cedula, fecha_nacimiento) => {
 };
 
 export const getPacientes = async () => {
-  const result = await pool.query("SELECT * FROM pacientes ORDER BY nombre");
+  const result = await db.query("SELECT * FROM pacientes ORDER BY nombre");
   return result.rows;
 };
 
 export const getPacientePorCedula = async (cedula) => {
-  const result = await pool.query(
+  const result = await db.query(
     "SELECT * FROM pacientes WHERE cedula = $1",
     [cedula]
   );

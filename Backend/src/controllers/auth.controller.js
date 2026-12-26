@@ -1,58 +1,46 @@
-import * as AuthModel from "../models/auth.model.js";
-import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import { env } from "../config/env.js";
+import { COOKIE_PERSONAL } from "../middlewares/auth.middleware.js";
+import * as AuthModel from "../models/auth.model.js";
+import { AppError } from "../utils/errores.js";
+
+const DURACION_SESION_MS = 8 * 60 * 60 * 1000;
+
+const opcionesCookie = {
+  httpOnly: true,
+  secure: env.esProduccion,
+  sameSite: "strict",
+};
+
+// Se compara contra este hash cuando el usuario no existe, para que el tiempo
+// de respuesta no revele qué cuentas son reales.
+const HASH_FICTICIO = bcrypt.hashSync("usuario-inexistente", 10);
 
 export const loginUsuario = async (req, res) => {
   const { nombre_usuario, contrasena } = req.body;
+  const encontrado = await AuthModel.getUserByUsername(nombre_usuario);
+  const { password_hash = HASH_FICTICIO, ...usuario } = encontrado ?? {};
 
-  if (!nombre_usuario || !contrasena) {
-    return res.status(400).json({ message: "Usuario y contraseña requeridos" });
+  const esValida = await bcrypt.compare(contrasena, password_hash);
+  if (!encontrado || !esValida) {
+    throw new AppError(401, "Credenciales inválidas");
+  }
+  if (usuario.estado !== "activo") {
+    throw new AppError(403, "Usuario inactivo o bloqueado");
   }
 
-  try {
-    const usuario = await AuthModel.getUserByUsername(nombre_usuario);
-
-    if (!usuario) {
-      return res.status(401).json({ message: "Credenciales inválidas" });
-    }
-
-    // Verificar contraseña con bcrypt
-    // Si la DB tiene hash viejo sin bcrypt (para tests) y quieres que funcione el script temporal, bcrypt fallará si no es un hash válido.
-    // Asumimos que ejecutaremos el script de hash_passwords.
-    const isPasswordValid = await bcrypt.compare(contrasena, usuario.password_hash);
-    if (!isPasswordValid) {
-      return res.status(401).json({ message: "Credenciales inválidas" });
-    }
-
-    const token = jwt.sign(
-      { id_usuario: usuario.id_usuario, rol: usuario.rol },
-      process.env.JWT_SECRET || "super_secreto_desarrollo",
-      { expiresIn: "24h" }
-    );
-
-    // Set cookie HttpOnly
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 24 * 60 * 60 * 1000 // 24 hours
-    });
-
-    // Remove password_hash from response
-    delete usuario.password_hash;
-    
-    res.json({ usuario });
-  } catch (err) {
-    console.error("Error en login:", err);
-    res.status(500).json({ message: "Error interno del servidor" });
-  }
+  const token = jwt.sign({ id_usuario: usuario.id_usuario }, env.jwtSecret, {
+    expiresIn: DURACION_SESION_MS / 1000,
+  });
+  res.cookie(COOKIE_PERSONAL, token, {
+    ...opcionesCookie,
+    maxAge: DURACION_SESION_MS,
+  });
+  res.json({ usuario });
 };
 
 export const logoutUsuario = (req, res) => {
-  res.clearCookie("token", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict"
-  });
+  res.clearCookie(COOKIE_PERSONAL, opcionesCookie);
   res.json({ message: "Sesión cerrada correctamente" });
 };

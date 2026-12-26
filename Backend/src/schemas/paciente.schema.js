@@ -1,25 +1,27 @@
 import { z } from "zod";
+import { emailOpcional, fecha, texto, textoOpcional } from "./comun.schema.js";
+
+// Formatos panameños: 8-123-456, E-8-12345, PE-12-345, 8-NT-1-2345
+const cedula = z
+  .string("La cédula es obligatoria")
+  .trim()
+  .toUpperCase()
+  .max(20, "La cédula no es válida")
+  .regex(/^[A-Z0-9]+(-[A-Z0-9]+){2,3}$/, "La cédula debe tener el formato 8-123-456");
 
 export const createPacienteSchema = z.object({
   body: z.object({
-    cedula: z
-      .string({ required_error: "La cédula es obligatoria" })
-      .min(10, "La cédula debe tener al menos 10 caracteres"),
-    nombres: z
-      .string({ required_error: "Los nombres son obligatorios" })
-      .min(2, "Los nombres deben ser válidos"),
-    apellidos: z
-      .string({ required_error: "Los apellidos son obligatorios" })
-      .min(2, "Los apellidos deben ser válidos"),
-    fecha_nacimiento: z.string({
-      required_error: "La fecha de nacimiento es obligatoria",
-    }),
-    telefono: z.string().optional(),
-    correo_electronico: z
-      .string()
-      .email("Debe ser un correo electrónico válido")
-      .optional()
-      .or(z.literal("")),
-    direccion: z.string().optional(),
+    nombre: texto("Nombre", 2),
+    apellido: texto("Apellido", 2),
+    cedula,
+    fecha_nacimiento: fecha,
+    telefono: textoOpcional("Teléfono", 30),
+    email: emailOpcional,
   }),
 });
+
+export const validarPacienteSchema = z.object({
+  body: z.object({ cedula, fecha_nacimiento: fecha }),
+});
+
+export const cedulaSchema = z.object({ params: z.object({ cedula }) });

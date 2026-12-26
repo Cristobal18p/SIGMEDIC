@@ -1,5 +1,11 @@
 import express from "express";
-import { verifyToken } from "../middlewares/auth.middleware.js";
+import { permitirRoles, verifyToken } from "../middlewares/auth.middleware.js";
+import { validate } from "../middlewares/validate.middleware.js";
+import { conId } from "../schemas/comun.schema.js";
+import {
+  createDisponibilidadSchema,
+  updateDisponibilidadSchema,
+} from "../schemas/disponibilidad.schema.js";
 import {
   getDisponibilidad,
   getDisponibilidadById,
@@ -10,13 +16,14 @@ import {
 } from "../controllers/disponibilidad.controller.js";
 
 const router = express.Router();
+const gestion = permitirRoles("gerente", "admin");
 router.use(verifyToken);
 
 router.get("/", getDisponibilidad);
-router.get("/:id", getDisponibilidadById);
-router.get("/medico/:id_medico", getDisponibilidadByMedico);
-router.post("/", createDisponibilidad);
-router.put("/:id", updateDisponibilidad);
-router.delete("/:id", deleteDisponibilidad);
+router.get("/:id", validate(conId), getDisponibilidadById);
+router.get("/medico/:id", validate(conId), getDisponibilidadByMedico);
+router.post("/", gestion, validate(createDisponibilidadSchema), createDisponibilidad);
+router.put("/:id", gestion, validate(updateDisponibilidadSchema), updateDisponibilidad);
+router.delete("/:id", gestion, validate(conId), deleteDisponibilidad);
 
 export default router;
