@@ -1,5 +1,3 @@
-import type { atender } from "../../demo/servidor.js";
-
 export const EVENTO_SESION_EXPIRADA = "sesion-expirada";
 
 export class ApiError extends Error {
@@ -11,20 +9,13 @@ export class ApiError extends Error {
   }
 }
 
-// La demo publicada no tiene servidor: la API se ejecuta en el navegador.
-const enviar: typeof atender =
-  import.meta.env.MODE === "demo"
-    ? async (...args) =>
-        (await import("../../demo/servidor.js")).atender(...args)
-    : (...args) => fetch(...args);
-
 // Único punto de acceso a la API. Usa rutas relativas: en producción el backend
 // sirve el frontend y en desarrollo Vite redirige /api (ver vite.config.ts).
 export async function api<T>(
   ruta: string,
   { method = "GET", body }: { method?: string; body?: unknown } = {}
 ): Promise<T> {
-  const res = await enviar(`/api${ruta}`, {
+  const res = await fetch(`/api${ruta}`, {
     method,
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,

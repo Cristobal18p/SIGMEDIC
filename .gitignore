@@ -17,3 +17,4 @@ build/
 
 # Base de datos embebida
 Backend/.data/
+Backend/.cache/

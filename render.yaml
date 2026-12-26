@@ -1,0 +1,18 @@
+# Publica la demo en Render (New > Blueprint). No necesita base de datos.
+services:
+  - type: web
+    name: sigmedic-demo
+    runtime: node
+    plan: free
+    buildCommand: npm run build:demo
+    startCommand: npm --prefix Backend run demo
+    healthCheckPath: /api
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true

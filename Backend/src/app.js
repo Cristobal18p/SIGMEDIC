@@ -6,7 +6,14 @@ import express from "express";
 import { env } from "./config/env.js";
 import { errorHandler } from "./middlewares/errorHandler.middleware.js";
 import { limiteGlobal } from "./middlewares/limites.middleware.js";
-import rutasApi from "./routes/index.js";
+import authRoutes from "./routes/auth.routes.js";
+import citaRoutes from "./routes/cita.routes.js";
+import disponibilidadRoutes from "./routes/disponibilidad.routes.js";
+import especialidadesRoutes from "./routes/especialidad.routes.js";
+import historialRoutes from "./routes/historial.routes.js";
+import medicoRoutes from "./routes/medico.routes.js";
+import pacienteRoutes from "./routes/paciente.routes.js";
+import usuarioRoutes from "./routes/usuario.routes.js";
 
 const app = express();
 app.disable("x-powered-by");
@@ -18,7 +25,18 @@ app.use("/api", limiteGlobal);
 app.use(express.json());
 app.use(cookieParser());
 
-app.use("/api", rutasApi);
+app.get("/api", (req, res) => res.json({ message: "API SIGMEDIC en funcionamiento" }));
+// El frontend muestra los usuarios de prueba solo en modo demo
+app.get("/api/config", (req, res) => res.json({ demo: env.modoDemo }));
+app.use("/api/auth", authRoutes);
+app.use("/api/pacientes", pacienteRoutes);
+app.use("/api/medicos", medicoRoutes);
+app.use("/api/citas", citaRoutes);
+app.use("/api/usuarios", usuarioRoutes);
+app.use("/api/especialidades", especialidadesRoutes);
+app.use("/api/historial", historialRoutes);
+app.use("/api/disponibilidad", disponibilidadRoutes);
+app.use("/api", (req, res) => res.status(404).json({ message: "Ruta no encontrada" }));
 
 // Frontend compilado
 const build = path.join(

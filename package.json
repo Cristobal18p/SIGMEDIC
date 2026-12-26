@@ -12,6 +12,6 @@
     "dev:demo": "npm --prefix Backend run dev:demo",
     "db:init": "npm --prefix Backend run db:init",
     "db:init:demo": "npm --prefix Backend run db:init:demo",
-    "build:demo": "npm --prefix Frontend run build:demo"
+    "build:demo": "npm --prefix Backend ci && npm --prefix Backend run demo:preparar && npm --prefix Frontend ci --include=dev && npm --prefix Frontend run build"
   }
 }
