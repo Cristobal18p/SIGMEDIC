@@ -6,6 +6,12 @@
     "start": "npm --prefix Frontend run build && npm --prefix Backend run start",
     "dev:backend": "npm --prefix Backend run dev",
     "dev:frontend": "npm --prefix Frontend run dev",
-    "install:all": "npm --prefix Backend install && npm --prefix Frontend install"
+    "install:all": "npm --prefix Backend install && npm --prefix Frontend install",
+    "test": "npm --prefix Backend test && npm --prefix Frontend run typecheck",
+    "demo": "npm --prefix Frontend run build && npm --prefix Backend run demo",
+    "dev:demo": "npm --prefix Backend run dev:demo",
+    "db:init": "npm --prefix Backend run db:init",
+    "db:init:demo": "npm --prefix Backend run db:init:demo",
+    "build:demo": "npm --prefix Backend ci && npm --prefix Backend run demo:preparar && npm --prefix Frontend ci --include=dev && npm --prefix Frontend run build"
   }
 }
